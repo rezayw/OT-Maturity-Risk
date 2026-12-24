@@ -59,6 +59,10 @@ export default function AssessmentClient() {
     setState((s) => ({ ...s, answers: { ...s.answers, [id]: value } }));
   }
 
+  function setNote(code: string, value: string) {
+    setState((s) => ({ ...s, notes: { ...(s.notes ?? {}), [code]: value } }));
+  }
+
   function go(next: number) {
     setStep(Math.max(0, Math.min(DOMAINS.length - 1, next)));
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -71,7 +75,7 @@ export default function AssessmentClient() {
           Identitas
         </p>
         <p className="mt-1 truncate text-[12.5px] font-medium" title={state.meta.org}>
-          {state.meta.org || "—"}
+          {state.meta.org || "Belum diisi"}
         </p>
         <p className="truncate text-[11px] text-[#71717A]" title={state.meta.asset}>
           {state.meta.asset}
@@ -167,7 +171,7 @@ export default function AssessmentClient() {
           </div>
           <h1 className="mt-1.5 text-lg font-semibold">{domain.label}</h1>
           <p className="mt-1 text-[11px] text-[#71717A]">
-            {domain.c2m2} | rujukan {domain.fr}
+            {domain.c2m2}, rujukan {domain.fr}
           </p>
         </div>
 
@@ -204,6 +208,25 @@ export default function AssessmentClient() {
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="border-t border-[#F1F0EE] px-6 py-5">
+          <label className="block">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+              Catatan bukti pendukung (opsional)
+            </span>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#71717A]">
+              Sebutkan dokumen, nomor kebijakan, nama file, atau tanggal yang menguatkan jawaban domain ini.
+              Catatan ikut tercetak pada laporan PDF.
+            </p>
+            <textarea
+              rows={2}
+              value={state.notes?.[domain.code] ?? ""}
+              onChange={(e) => setNote(domain.code, e.target.value)}
+              placeholder="Contoh: network diagram v3 2026, dokumen MOC-014, tiket patch 1182"
+              className="mt-2 w-full rounded-md border border-[#E7E5E4] bg-white px-3 py-2 text-[13px] outline-none transition focus:border-[#0F5257]"
+            />
+          </label>
         </div>
       </div>
 

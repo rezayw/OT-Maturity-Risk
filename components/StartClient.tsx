@@ -50,6 +50,7 @@ export default function StartClient() {
     email: "",
     consent: false,
     consentAt: "",
+    consentVersion: "1.0",
   });
   const [consent, setConsent] = useState(false);
   const [ready, setReady] = useState(false);
@@ -94,6 +95,7 @@ export default function StartClient() {
       meta: {
         ...meta,
         consent: true,
+        consentVersion: "1.0",
         consentAt: draft.meta.consentAt || new Date().toISOString(),
         date: meta.date || todayISO(),
       },
@@ -142,7 +144,7 @@ export default function StartClient() {
         <form onSubmit={submit} className="rounded-xl border border-[#E7E5E4] bg-white">
           <div className="border-b border-[#F1F0EE] px-6 py-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
-              Sebelum mulai | langkah 1 dari 3
+              Sebelum mulai, langkah 1 dari 3
             </p>
             <h1 className="mt-1.5 text-lg font-semibold">Kuesioner singkat</h1>
             <p className="mt-1 text-[13px] text-[#71717A]">

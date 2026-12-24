@@ -28,6 +28,7 @@ export function emptyState(): AssessmentPayload {
     },
     answers: {},
     targets: defaultTargets(),
+    notes: {},
   };
 }
 
@@ -42,6 +43,7 @@ export function loadState(): AssessmentPayload {
       meta: { ...base.meta, ...(parsed.meta ?? {}) },
       answers: { ...(parsed.answers ?? {}) },
       targets: { ...base.targets, ...(parsed.targets ?? {}) },
+      notes: { ...(parsed.notes ?? {}) },
     };
   } catch {
     return emptyState();

@@ -40,7 +40,15 @@ export async function POST(request: Request) {
     if (Number.isInteger(v) && v >= 0 && v <= 5) targets[d.code] = v;
   }
 
+  const notesRaw = (raw?.notes ?? {}) as Record<string, unknown>;
+  const notes: Record<string, string> = {};
+  for (const d of DOMAINS) {
+    const v = notesRaw[d.code];
+    if (typeof v === "string" && v.trim().length > 0) notes[d.code] = sanitize(v, 400);
+  }
+
   const state: AssessmentPayload = {
+    notes,
     meta: {
       org: sanitize(raw?.meta?.org),
       asset: sanitize(raw?.meta?.asset),
@@ -53,6 +61,7 @@ export async function POST(request: Request) {
       email: sanitize(raw?.meta?.email, 120),
       consent: Boolean(raw?.meta?.consent),
       consentAt: sanitize(raw?.meta?.consentAt, 40),
+      consentVersion: sanitize(raw?.meta?.consentVersion, 10),
     },
     answers,
     targets,

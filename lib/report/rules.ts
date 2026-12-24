@@ -1,6 +1,6 @@
 import { DOMAINS, type Domain } from "@/lib/domains";
 import { levelIndex, type AssessmentPayload, type DomainScore } from "@/lib/scoring";
-import { gradeOf } from "@/lib/theme";
+import { GRADES } from "@/lib/theme";
 
 export type Band = {
   index: number;
@@ -80,40 +80,44 @@ export function bandFor(score: number): Band {
 export type RiskRating = { label: string; color: string; bg: string; basis: string };
 
 export function riskRating(overall: number, belowTarget: number): RiskRating {
-  if (overall < 2 || belowTarget >= 7) {
+  const lvl = levelIndex(overall);
+  if (lvl <= 1) {
     return {
       label: "Tinggi",
       color: "#B91C1C",
       bg: "#FEF2F2",
-      basis: `skor total ${overall.toFixed(2)} dan ${belowTarget} dari 10 domain di bawah target`,
+      basis: `level maturity ${levelNameFromIndex(lvl)} pada skor total ${overall.toFixed(2)}, ${belowTarget} dari 10 domain di bawah target`,
     };
   }
-  if (overall < 3.5 || belowTarget >= 4) {
+  if (lvl <= 3) {
     return {
       label: "Sedang",
       color: "#B45309",
       bg: "#FDF4E8",
-      basis: `skor total ${overall.toFixed(2)} dan ${belowTarget} dari 10 domain di bawah target`,
+      basis: `level maturity ${levelNameFromIndex(lvl)} pada skor total ${overall.toFixed(2)}, ${belowTarget} dari 10 domain di bawah target`,
     };
   }
   return {
     label: "Rendah",
     color: "#0F766E",
     bg: "#E8F1F1",
-    basis: `skor total ${overall.toFixed(2)} dan hanya ${belowTarget} dari 10 domain di bawah target`,
+    basis: `level maturity ${levelNameFromIndex(lvl)} pada skor total ${overall.toFixed(2)}, ${belowTarget} dari 10 domain di bawah target`,
   };
 }
 
-export function horizonFor(score: number, target: number): { label: string; color: string; bg: string } {
-  const gap = Math.round((target - score) * 100) / 100;
+export function levelNameFromIndex(i: number): string {
+  return GRADES[Math.max(0, Math.min(5, i))].name;
+}
+
+export function horizonForGap(gap: number): { label: string; color: string; bg: string } {
   if (gap >= 1.5) return { label: "0 sampai 3 bulan", color: "#B91C1C", bg: "#FEF2F2" };
   if (gap >= 0.75) return { label: "3 sampai 6 bulan", color: "#B45309", bg: "#FDF4E8" };
   if (gap > 0) return { label: "6 sampai 12 bulan", color: "#A16207", bg: "#FEFCE8" };
   return { label: "Jaga", color: "#0F766E", bg: "#E8F1F1" };
 }
 
-export function domainComment(score: number): string {
-  switch (levelIndex(score)) {
+export function domainComment(levelIdx: number): string {
+  switch (levelIdx) {
     case 0:
       return "Belum ada praktik yang berjalan. Perlu penetapan dasar: kebijakan, pemilik, dan proses.";
     case 1:
@@ -149,9 +153,9 @@ export type Analysis = {
 export function analyse(state: AssessmentPayload, scores: DomainScore[], overall: number): Analysis {
   const sorted = [...scores].sort((a, b) => a.score - b.score);
   const belowTarget = scores.filter((s) => s.gap > 0);
-  const lowDomains = scores.filter((s) => s.score < 2);
-  const midDomains = scores.filter((s) => s.score >= 2 && s.score < 3.5);
-  const highDomains = scores.filter((s) => s.score >= 3.5);
+  const lowDomains = scores.filter((s) => s.levelIdx <= 1);
+  const midDomains = scores.filter((s) => s.levelIdx >= 2 && s.levelIdx <= 3);
+  const highDomains = scores.filter((s) => s.levelIdx >= 4);
   const band = bandFor(overall);
   const risk = riskRating(overall, belowTarget.length);
   const strongest = [...scores].sort((a, b) => b.score - a.score)[0];
@@ -159,7 +163,7 @@ export function analyse(state: AssessmentPayload, scores: DomainScore[], overall
   const maxGap = scores.reduce((a, b) => (b.gap > a.gap ? b : a), scores[0]);
   const priorities = sorted.slice(0, 3);
   const quickWins = scores
-    .filter((s) => s.gap > 0 && s.gap <= 0.75)
+    .filter((s) => s.gap > 0 && s.gap <= 1)
     .sort((a, b) => a.gap - b.gap);
 
   const domainByCode = (code: string) => DOMAINS.find((d) => d.code === code) as Domain;
@@ -172,9 +176,9 @@ export function analyse(state: AssessmentPayload, scores: DomainScore[], overall
       scores.length ? levelNameOf(overall) : "-"
     }.`,
     `${band.condition} ${band.implication}`,
-    `Dari 10 domain, ${lowDomains.length} domain berada pada level di bawah 2, ${midDomains.length} domain pada level 2 sampai di bawah 3,5, dan ${highDomains.length} domain sudah mencapai 3,5 atau lebih. Domain terkuat adalah ${strongest.label} (${fmt(
+    `Dari 10 domain, ${lowDomains.length} domain berada pada level 0 atau 1, ${midDomains.length} domain pada level 2 atau 3, dan ${highDomains.length} domain sudah mencapai level 4 ke atas. Domain terkuat adalah ${strongest.label} (skor ${fmt(
       strongest.score,
-    )}), domain terlemah adalah ${weakest.label} (${fmt(weakest.score)}).`,
+    )}, level ${strongest.level}), domain terlemah adalah ${weakest.label} (skor ${fmt(weakest.score)}, level ${weakest.level}). Skor domain adalah rata-rata 4 praktik, sedangkan level domain mengikuti praktik terendah sesuai prinsip all-or-nothing C2M2.`,
     maxGap.gap > 0
       ? `Sebanyak ${belowTarget.length} dari 10 domain masih di bawah target, dengan gap terbesar pada ${
           maxGap.label
@@ -206,7 +210,7 @@ export function analyse(state: AssessmentPayload, scores: DomainScore[], overall
       const gapQuestion =
         domain.questions.find((q) => (state.answers[q.id] ?? 0) < Math.round(s.target)) ??
         domain.questions[0];
-      return { domain: s, horizon: horizonFor(s.score, s.target), action: gapQuestion.rec };
+      return { domain: s, horizon: horizonForGap(s.gap), action: gapQuestion.rec };
     });
 
   return {
@@ -232,8 +236,8 @@ function levelNameOf(score: number): string {
   return names[Math.max(0, Math.min(5, levelIndex(score)))];
 }
 
-export function gradeColors(score: number) {
-  const g = gradeOf(levelIndex(score));
+export function gradeColors(levelIdx: number) {
+  const g = GRADES[Math.max(0, Math.min(5, levelIdx))];
   return { color: g.color, bg: g.bg, name: g.name };
 }
 

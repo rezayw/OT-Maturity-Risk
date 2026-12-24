@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import RadarChart from "@/components/RadarChart";
 import TrendChart from "@/components/TrendChart";
 import { computeScores, overallScore, levelName, levelIndex, fmt, type DomainScore } from "@/lib/scoring";
 import { gradeOf } from "@/lib/theme";
-import { loadHistory, deleteAssessment, formatDate, type SavedAssessment } from "@/lib/store";
+import { HISTORY_KEY, loadHistory, saveHistory, deleteAssessment, formatDate, type SavedAssessment } from "@/lib/store";
+import { STORAGE_KEY } from "@/lib/storage";
 
 type Row = SavedAssessment & {
   scores: DomainScore[];
@@ -18,6 +19,7 @@ type Row = SavedAssessment & {
 export default function DashboardClient() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   function hydrate() {
     const list = loadHistory()
@@ -52,6 +54,51 @@ export default function DashboardClient() {
   const prevSame = selIdx > 0 ? assetHistory[selIdx - 1] : null;
   const delta = selected && prevSame ? selected.overall - prevSame.overall : null;
 
+  function exportData() {
+    const blob = new Blob(
+      [JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), assessments: loadHistory() }, null, 2)],
+      { type: "application/json" },
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ot-maturity-data-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const incoming: SavedAssessment[] = Array.isArray(parsed) ? parsed : parsed.assessments ?? [];
+        const map = new Map(loadHistory().map((x) => [x.id, x]));
+        for (const r of incoming) {
+          if (r && typeof r.id === "string" && r.meta && r.answers) map.set(r.id, r);
+        }
+        saveHistory([...map.values()]);
+        hydrate();
+      } catch {
+        window.alert("File JSON tidak bisa dibaca");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  }
+
+  function clearAll() {
+    if (!window.confirm("Hapus semua riwayat penilaian dan draft di browser ini?")) return;
+    window.localStorage.removeItem(HISTORY_KEY);
+    window.localStorage.removeItem(STORAGE_KEY);
+    setSelectedId(null);
+    hydrate();
+  }
+
   function remove(id: string, label: string) {
     if (typeof window !== "undefined" && !window.confirm(`Hapus penilaian "${label}"?`)) return;
     deleteAssessment(id);
@@ -79,7 +126,7 @@ export default function DashboardClient() {
               <li key={r.id}>
                 <button
                   onClick={() => setSelectedId(r.id)}
-                  title={`${r.meta.org} — ${r.meta.asset}`}
+                  title={`${r.meta.org}, ${r.meta.asset}`}
                   className={`w-full rounded-md px-2.5 py-2 text-left transition ${
                     active ? "bg-[#E8F1F1]" : "hover:bg-[#F7F7F5]"
                   }`}
@@ -97,7 +144,7 @@ export default function DashboardClient() {
                     </span>
                   </span>
                   <span className="mt-0.5 block text-[11px] text-[#A8A29E]">
-                    {r.meta.org} | {formatDate(r.createdAt)}
+                    {r.meta.org}, {formatDate(r.createdAt)}
                   </span>
                 </button>
               </li>
@@ -178,7 +225,7 @@ export default function DashboardClient() {
                 Perubahan vs periode sebelumnya
               </p>
               <p className="mt-1.5 text-3xl font-semibold tabular-nums">
-                {delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta.toFixed(2)}`}
+                {delta === null ? "belum ada" : `${delta > 0 ? "+" : ""}${delta.toFixed(2)}`}
               </p>
               <p className="mt-1 text-xs text-[#71717A]">
                 {prevSame
@@ -202,7 +249,7 @@ export default function DashboardClient() {
                 <div>
                   <p className="text-xs font-medium">Radar diagram</p>
                   <p className="mt-0.5 text-[11px] text-[#71717A]">
-                    {selected?.meta.org} — {selected?.meta.asset}
+                    {selected?.meta.org}, {selected?.meta.asset}
                   </p>
                 </div>
                 <div className="flex items-center gap-4 text-[11px] text-[#71717A]">
@@ -232,11 +279,11 @@ export default function DashboardClient() {
                 <dl className="mt-4 space-y-3 text-[12.5px]">
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-[#71717A]">Aset / area</dt>
-                    <dd className="text-right font-medium">{selected?.meta.asset || "—"}</dd>
+                    <dd className="text-right font-medium">{selected?.meta.asset || "tidak ada"}</dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-[#71717A]">Tanggal</dt>
-                    <dd>{selected ? formatDate(selected.createdAt) : "—"}</dd>
+                    <dd>{selected ? formatDate(selected.createdAt) : "tidak ada"}</dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-[#71717A]">Domain di bawah target</dt>
@@ -271,10 +318,10 @@ export default function DashboardClient() {
                 <div>
                   <p className="text-sm font-semibold">Tren skor total</p>
                   <p className="mt-0.5 text-[11px] text-[#71717A]">
-                    {selected.meta.asset || selected.meta.org} | {assetHistory.length} penilaian
+                    {selected.meta.asset || selected.meta.org}, {assetHistory.length} penilaian
                   </p>
                 </div>
-                <p className="text-[11px] text-[#71717A]">skor total 0-5 per periode</p>
+                <p className="text-[11px] text-[#71717A]">skor total 0 sampai 5 per periode</p>
               </div>
               <div className="mt-2">
                 <TrendChart
@@ -291,11 +338,11 @@ export default function DashboardClient() {
             <div className="mt-4 rounded-xl border border-[#E7E5E4] bg-white p-5">
               <div className="flex items-end justify-between">
                 <p className="text-sm font-semibold">Maturity per domain</p>
-                <p className="text-[11px] text-[#71717A]">skala 0-5, penanda copper = target</p>
+                <p className="text-[11px] text-[#71717A]">skala 0 sampai 5, penanda copper = target</p>
               </div>
               <div className="mt-5 space-y-3">
                 {selected.scores.map((s) => {
-                  const g = gradeOf(levelIndex(s.score));
+                  const g = gradeOf(s.levelIdx);
                   return (
                     <div key={s.code} className="grid grid-cols-[1fr_28px_92px] items-center gap-3 sm:grid-cols-[220px_1fr_40px_96px]">
                       <span className="truncate text-[12.5px] text-[#14181F]" title={s.label}>
@@ -329,7 +376,36 @@ export default function DashboardClient() {
           )}
 
           <div className="mt-8">
-            <h2 className="text-base font-semibold">Riwayat penilaian</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-semibold">Riwayat penilaian</h2>
+              <div className="flex items-center gap-2 text-[12px]">
+                <button
+                  onClick={exportData}
+                  className="rounded-md border border-[#E7E5E4] bg-white px-3 py-1.5 text-[#52525B] transition hover:border-[#A8A29E]"
+                >
+                  Ekspor JSON
+                </button>
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  className="rounded-md border border-[#E7E5E4] bg-white px-3 py-1.5 text-[#52525B] transition hover:border-[#A8A29E]"
+                >
+                  Impor JSON
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={importData}
+                />
+                <button
+                  onClick={clearAll}
+                  className="px-1 py-1.5 text-[#A8A29E] transition hover:text-[#B91C1C]"
+                >
+                  Hapus semua data
+                </button>
+              </div>
+            </div>
             <div className="mt-3 overflow-x-auto rounded-xl border border-[#E7E5E4] bg-white">
               <table className="w-full min-w-[640px] text-left text-[13px]">
                 <thead className="border-b border-[#E7E5E4] text-[10px] uppercase tracking-[0.12em] text-[#A8A29E]">
@@ -355,8 +431,8 @@ export default function DashboardClient() {
                         }`}
                       >
                         <td className="px-5 py-2.5 text-[#52525B]">{formatDate(r.createdAt)}</td>
-                        <td className="px-3 py-2.5">{r.meta.org || "—"}</td>
-                        <td className="px-3 py-2.5">{r.meta.asset || "—"}</td>
+                        <td className="px-3 py-2.5">{r.meta.org || "tidak ada"}</td>
+                        <td className="px-3 py-2.5">{r.meta.asset || "tidak ada"}</td>
                         <td className="px-3 py-2.5 font-mono tabular-nums">{fmt(r.overall)}</td>
                         <td className="px-3 py-2.5">
                           <span
@@ -378,7 +454,7 @@ export default function DashboardClient() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                remove(r.id, `${r.meta.org} — ${r.meta.asset}`);
+                                remove(r.id, `${r.meta.org}, ${r.meta.asset}`);
                               }}
                               className="text-[12px] text-[#A8A29E] hover:text-[#B91C1C]"
                             >
@@ -394,7 +470,7 @@ export default function DashboardClient() {
             </div>
             <p className="mt-4 text-[11px] leading-relaxed text-[#71717A]">
               Riwayat disimpan di localStorage browser ini, jadi tidak tersinkron antar perangkat.
-              Skor tiap domain adalah rata-rata jawaban 0-5 dan dipakai sebagai heuristik prioritas,
+              Skor tiap domain adalah rata-rata jawaban 0 sampai 5. Level domain mengikuti praktik terendah. Angka ini heuristik prioritas,
               bukan hasil asesmen sertifikasi C2M2.
             </p>
           </div>

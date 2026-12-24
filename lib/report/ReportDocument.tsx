@@ -14,7 +14,7 @@ import {
 import { DOMAINS, LEVELS } from "@/lib/domains";
 import { computeScores, overallScore, levelName, levelIndex, fmt, type AssessmentPayload, type DomainScore } from "@/lib/scoring";
 import { axes, labelPos, MAX_LEVEL, polygonPoints, rings } from "@/lib/radar";
-import { analyse, domainComment, gradeColors, horizonFor, OT_KNOWLEDGE } from "@/lib/report/rules";
+import { analyse, domainComment, gradeColors, horizonForGap, OT_KNOWLEDGE } from "@/lib/report/rules";
 
 Font.register({
   family: "Arial",
@@ -125,7 +125,7 @@ function SectionHeader({ eyebrow, title }: { eyebrow: string; title: string }) {
 function PageFooter({ org }: { org: string }) {
   return (
     <Text style={styles.footer} fixed render={({ pageNumber, totalPages }) => (
-      `${org || "OT Maturity Assessment"} | Laporan Penilaian OT Maturity | Halaman ${pageNumber} dari ${totalPages}`
+      `${org || "OT Maturity Assessment"}, Laporan Penilaian OT Maturity, Halaman ${pageNumber} dari ${totalPages}`
     )} />
   );
 }
@@ -195,7 +195,7 @@ function ScoreBars({ scores }: { scores: DomainScore[] }) {
   return (
     <View style={{ marginTop: 4 }}>
       {scores.map((s) => {
-        const g = gradeColors(s.score);
+        const g = gradeColors(s.levelIdx);
         return (
           <View key={s.code} style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
             <Text style={{ width: 118, fontSize: 7.4, color: INK }}>{s.label}</Text>
@@ -277,7 +277,9 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
             <Text style={styles.metaKey}>PERSETUJUAN DATA</Text>
             <Text style={styles.metaVal}>
               {meta.consent
-                ? `Disetujui penilai${meta.consentAt ? ` pada ${meta.consentAt.slice(0, 10)}` : ""}`
+                ? `Disetujui penilai${meta.consentAt ? ` pada ${meta.consentAt.slice(0, 10)}` : ""}${
+                    meta.consentVersion ? ` (versi teks ${meta.consentVersion})` : ""
+                  }`
                 : "-"}
             </Text>
           </View>
@@ -332,7 +334,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
           </View>
           <View style={[styles.kpi, { borderTopWidth: 3, borderTopColor: COPPER }]}>
             <Text style={styles.kpiLabel}>GAP TERBESAR</Text>
-            <Text style={styles.kpiValue}>{a.maxGap.gap > 0 ? fmt(a.maxGap.gap) : "-"}</Text>
+            <Text style={styles.kpiValue}>{fmt(a.maxGap.gap)}</Text>
             <Text style={styles.kpiHint}>
               {a.maxGap.gap > 0 ? a.maxGap.label : "Semua domain mencapai target"}
             </Text>
@@ -340,7 +342,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
           <View style={[styles.kpiLast, { borderTopWidth: 3, borderTopColor: "#A8A29E" }]}>
             <Text style={styles.kpiLabel}>QUICK WIN</Text>
             <Text style={styles.kpiValue}>{a.quickWins.length}</Text>
-            <Text style={styles.kpiHint}>domain dengan gap maks. 0,75</Text>
+            <Text style={styles.kpiHint}>domain dengan gap maks. 1</Text>
           </View>
         </View>
 
@@ -361,7 +363,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
           <Text style={[styles.th, { flex: 1 }]}>AKSI UTAMA</Text>
         </View>
         {a.priorities.map((p, i) => {
-          const h = horizonFor(p.score, p.target);
+          const h = horizonForGap(p.gap);
           const domain = domainByCode(p.code);
           const q = domain.questions.find((x) => (state.answers[x.id] ?? 0) < Math.round(p.target)) ?? domain.questions[0];
           return (
@@ -380,10 +382,11 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
         })}
 
         <Text style={styles.small}>
-          Aturan penilaian: skor domain adalah rata-rata 4 praktik pada skala 0 sampai 5. Kategori risiko dihitung
-          dari skor total dan jumlah domain di bawah target. Horizon waktu ditetapkan dari besar gap
-          terhadap target: gap 1,5 atau lebih masuk 0 sampai 3 bulan, 0,75 sampai di bawah 1,5 masuk 3 sampai 6 bulan,
-          di bawah 0,75 masuk 6 sampai 12 bulan.
+          Aturan penilaian: skor domain adalah rata-rata 4 praktik pada skala 0 sampai 5, level domain mengikuti
+          praktik terendah sesuai prinsip all-or-nothing C2M2. Kategori risiko mengikuti level maturity: level 0
+          sampai 1 Tinggi, level 2 sampai 3 Sedang, level 4 sampai 5 Rendah. Horizon waktu ditetapkan dari gap
+          level terhadap target: 1,5 atau lebih masuk 0 sampai 3 bulan, 0,75 sampai di bawah 1,5 masuk 3 sampai
+          6 bulan, di bawah 0,75 masuk 6 sampai 12 bulan.
         </Text>
 
         <PageFooter org={meta.org} />
@@ -410,15 +413,15 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
           <Text style={[styles.th, { flex: 1 }]}>HORIZON</Text>
         </View>
         {scores.map((s) => {
-          const g = gradeColors(s.score);
-          const h = horizonFor(s.score, s.target);
+          const g = gradeColors(s.levelIdx);
+          const h = horizonForGap(s.gap);
           return (
             <View key={s.code} style={styles.tableRow} wrap={false}>
               <Text style={[styles.td, { width: 120 }]}>{s.label}</Text>
               <Text style={[styles.td, { width: 30, color: MUTED }]}>{s.code}</Text>
               <Text style={[styles.td, { width: 34 }]}>{fmt(s.score)}</Text>
               <Text style={[styles.td, { width: 34 }]}>{s.target}</Text>
-              <Text style={[styles.td, { width: 30 }]}>{s.gap ? fmt(s.gap) : "-"}</Text>
+              <Text style={[styles.td, { width: 30 }]}>{fmt(s.gap)}</Text>
               <View style={{ width: 66 }}>
                 <Chip text={s.level} color={g.color} bg={g.bg} />
               </View>
@@ -430,8 +433,10 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
         })}
 
         <Text style={styles.small}>
-          Horizon pada kolom terakhir mengikuti aturan gap: 1,5 atau lebih berarti 0 sampai 3 bulan, 0,75 sampai di
-          bawah 1,5 berarti 3 sampai 6 bulan, di bawah 0,75 berarti 6 sampai 12 bulan.
+          Kolom skor berisi rata-rata 4 praktik. Kolom level mengikuti praktik terendah pada domain tersebut
+          (all-or-nothing C2M2). Gap dihitung dari level terhadap target, lalu horizon mengikuti aturan gap:
+          1,5 atau lebih berarti 0 sampai 3 bulan, 0,75 sampai di bawah 1,5 berarti 3 sampai 6 bulan, di bawah
+          0,75 berarti 6 sampai 12 bulan.
         </Text>
 
         <PageFooter org={meta.org} />
@@ -448,21 +453,22 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
             <Text style={styles.kpiHint}>domain belum memadai</Text>
           </View>
           <View style={[styles.kpi, { borderTopWidth: 3, borderTopColor: COPPER }]}>
-            <Text style={styles.kpiLabel}>LEVEL 2 SAMPAI 3,5</Text>
+            <Text style={styles.kpiLabel}>LEVEL 2 ATAU 3</Text>
             <Text style={styles.kpiValue}>{a.midDomains.length}</Text>
             <Text style={styles.kpiHint}>domain terdokumentasi atau diterapkan</Text>
           </View>
           <View style={[styles.kpiLast, { borderTopWidth: 3, borderTopColor: TEAL }]}>
-            <Text style={styles.kpiLabel}>LEVEL 3,5 KE ATAS</Text>
+            <Text style={styles.kpiLabel}>LEVEL 4 KE ATAS</Text>
             <Text style={styles.kpiValue}>{a.highDomains.length}</Text>
             <Text style={styles.kpiHint}>domain terukur atau optimizing</Text>
           </View>
         </View>
 
         <Text style={styles.p}>
-          Sebaran level menunjukkan bentuk program hari ini: {a.lowDomains.length} domain belum memadai,{" "}
-          {a.midDomains.length} domain berada di tahap terdokumentasi sampai diterapkan, dan{" "}
-          {a.highDomains.length} domain sudah terukur. {a.band.condition} {a.band.focus}
+          Sebaran level menunjukkan bentuk program hari ini: {a.lowDomains.length} domain berada di level 0 atau
+          1, {a.midDomains.length} domain di level 2 atau 3, dan {a.highDomains.length} domain di level 4 ke atas.
+          Level domain mengikuti praktik terendah, sehingga satu praktik yang belum berjalan sudah menahan
+          domain pada level bawah. {a.band.condition} {a.band.focus}
         </Text>
 
         <Text style={styles.h2}>Posisi Skor terhadap Target</Text>
@@ -494,8 +500,8 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
           <Text style={[styles.th, { width: 36, textAlign: "center" }]}>TARGET</Text>
         </View>
         {scores.map((s) => {
-          const li = levelIndex(s.score);
-          const g = gradeColors(s.score);
+          const li = s.levelIdx;
+          const g = gradeColors(s.levelIdx);
           return (
             <View key={s.code} style={styles.tableRow} wrap={false}>
               <Text style={[styles.td, { width: 92, fontSize: 7.2 }]}>{s.label}</Text>
@@ -528,8 +534,9 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
         <Text style={styles.small}>
           Cara membaca: cari baris domain, lalu lihat kolom level yang berwarna. Sel pada kolom 0 berarti
           praktik belum berjalan, kolom 3 berarti praktik sudah diterapkan konsisten di semua site, kolom 5
-          berarti praktik sudah optimizing. Jarak antara kolom level berwarna dan kolom target menunjukkan
-          seberapa jauh domain perlu didorong.
+          berarti praktik sudah optimizing. Posisi level mengikuti praktik terendah pada domain, sedangkan
+          kolom skor berisi rata-rata 4 praktik. Jarak antara kolom level berwarna dan kolom target
+          menunjukkan seberapa jauh domain perlu didorong.
         </Text>
 
         <Text style={styles.h2}>Rubrik Level Maturity</Text>
@@ -648,8 +655,8 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
 
         {scores.map((s) => {
           const domain = domainByCode(s.code);
-          const g = gradeColors(s.score);
-          const h = horizonFor(s.score, s.target);
+          const g = gradeColors(s.levelIdx);
+          const h = horizonForGap(s.gap);
           const gaps = domain.questions.filter((q) => (state.answers[q.id] ?? 0) < s.target);
           return (
             <View key={s.code} style={[styles.domainCard, { borderLeftWidth: 3, borderLeftColor: g.color }]} wrap={false}>
@@ -660,7 +667,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
                     <Text style={{ fontFamily: "Arial", color: MUTED, fontSize: 8 }}>({s.code})</Text>
                   </Text>
                   <Text style={styles.domainMeta}>
-                    {s.c2m2}, rujukan {s.fr}
+                    {s.c2m2}, rujukan {s.fr}, pemetaan {s.iso}
                   </Text>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
@@ -678,7 +685,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
               </View>
 
               <Text style={[styles.finding, { color: "#52525B" }]}>
-                {domainComment(s.score)} {s.gap > 0 ? `Gap terhadap target ${fmt(s.gap)}.` : "Sudah mencapai target."}
+                {domainComment(s.levelIdx)} {s.gap > 0 ? `Gap terhadap target ${fmt(s.gap)}.` : "Sudah mencapai target."}
               </Text>
 
               <Text style={styles.labelSmall}>TEMUAN</Text>
@@ -687,7 +694,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
               ) : (
                 gaps.map((q) => (
                   <Text key={q.id} style={styles.finding}>
-                    {`\u2022  ${q.id}  ${q.text} (level ${state.answers[q.id]} — ${
+                    {`\u2022  ${q.id}  ${q.text} (level ${state.answers[q.id]}, ${
                       LEVELS[state.answers[q.id] ?? 0]?.name ?? ""
                     })`}
                   </Text>
@@ -704,6 +711,13 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
                   ))}
                 </View>
               )}
+
+              {state.notes?.[s.code] ? (
+                <View>
+                  <Text style={styles.labelSmall}>BUKTI PENDUKUNG</Text>
+                  <Text style={styles.finding}>{state.notes[s.code]}</Text>
+                </View>
+              ) : null}
             </View>
           );
         })}
@@ -773,17 +787,19 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
 
         <View style={{ marginTop: 4 }}>
           <View style={styles.tableHead} fixed>
-            <Text style={[styles.th, { flex: 1.1, paddingHorizontal: 3 }]}>DOMAIN</Text>
+            <Text style={[styles.th, { flex: 1, paddingHorizontal: 3 }]}>DOMAIN</Text>
             <Text style={[styles.th, { flex: 1.5, paddingHorizontal: 3 }]}>DOMAIN C2M2 v2.0</Text>
-            <Text style={[styles.th, { flex: 1, paddingHorizontal: 3 }]}>RUJUKAN IEC 62443</Text>
+            <Text style={[styles.th, { flex: 0.9, paddingHorizontal: 3 }]}>RUJUKAN IEC 62443</Text>
+            <Text style={[styles.th, { flex: 1.3, paddingHorizontal: 3 }]}>PEMETAAN ISO 27001</Text>
           </View>
           {DOMAINS.map((d) => (
             <View key={d.code} style={styles.tableRow} wrap={false}>
-              <Text style={[styles.td, { flex: 1.1, paddingHorizontal: 3, fontSize: 7.4 }]}>
+              <Text style={[styles.td, { flex: 1, paddingHorizontal: 3, fontSize: 7 }]}>
                 {d.label} ({d.code})
               </Text>
-              <Text style={[styles.td, { flex: 1.5, paddingHorizontal: 3, fontSize: 7.4 }]}>{d.c2m2}</Text>
-              <Text style={[styles.td, { flex: 1, paddingHorizontal: 3, fontSize: 7.4 }]}>{d.fr}</Text>
+              <Text style={[styles.td, { flex: 1.5, paddingHorizontal: 3, fontSize: 7 }]}>{d.c2m2}</Text>
+              <Text style={[styles.td, { flex: 0.9, paddingHorizontal: 3, fontSize: 7 }]}>{d.fr}</Text>
+              <Text style={[styles.td, { flex: 1.3, paddingHorizontal: 3, fontSize: 7, color: MUTED }]}>{d.iso}</Text>
             </View>
           ))}
         </View>
@@ -791,10 +807,10 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
         <Text style={styles.h2}>Aturan Penilaian</Text>
         {[
           "Skor praktik 0 sampai 5, skor domain adalah rata-rata 4 praktik, skor total adalah rata-rata 10 domain dengan bobot sama.",
-          "Level maturity domain mengikuti ambang: di bawah 0,5 Belum ada, di bawah 1,5 Initial, di bawah 2,5 Managed, di bawah 3,5 Defined, di bawah 4,5 Measured, selebihnya Optimizing.",
-          "Kategori risiko: Tinggi bila skor total di bawah 2 atau 7 domain atau lebih di bawah target, Sedang bila skor total di bawah 3,5 atau 4 domain atau lebih di bawah target, Rendah untuk kondisi lainnya.",
-          "Horizon perbaikan ditetapkan dari gap terhadap target: 1,5 atau lebih masuk 0 sampai 3 bulan, 0,75 sampai di bawah 1,5 masuk 3 sampai 6 bulan, di bawah 0,75 masuk 6 sampai 12 bulan.",
-          "Quick win adalah domain dengan gap positif 0,75 atau kurang dan dapat ditutup dalam satu kuartal.",
+          "Level domain mengikuti praktik terendah dari 4 praktik (prinsip all-or-nothing C2M2): level 0 Belum ada, 1 Initial, 2 Managed, 3 Defined, 4 Measured, 5 Optimizing.",
+          "Kategori risiko mengikuti level maturity skor total: level 0 sampai 1 Tinggi, level 2 sampai 3 Sedang, level 4 sampai 5 Rendah. Jumlah domain di bawah target dilaporkan sebagai informasi cakupan.",
+          "Gap domain adalah target dikurangi level domain. Horizon perbaikan: gap 1,5 atau lebih masuk 0 sampai 3 bulan, 0,75 sampai di bawah 1,5 masuk 3 sampai 6 bulan, di bawah 0,75 masuk 6 sampai 12 bulan.",
+          "Quick win adalah domain dengan gap positif 1 atau kurang dan dapat ditutup dalam satu kuartal.",
         ].map((t, i) => (
           <Text key={i} style={styles.finding}>
             {`\u2022  ${t}`}

@@ -63,7 +63,7 @@ export default function Home() {
           <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[#52525B]">
             Jawab {TOTAL_QUESTIONS} pertanyaan tentang praktik keamanan aset operasional, lalu
             dapatkan skor per domain, radar diagram, dan laporan PDF yang bisa diunduh. Setiap
-            skor dinyatakan sebagai maturity level 0-5 terhadap target yang Anda tetapkan.
+            skor dinyatakan sebagai maturity level 0 sampai 5 terhadap target yang Anda tetapkan.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link
@@ -94,7 +94,7 @@ export default function Home() {
             </div>
             <div>
               <dt className="text-[11px] uppercase tracking-wider text-[#71717A]">Skala</dt>
-              <dd className="mt-1 text-xl font-semibold">0-5</dd>
+              <dd className="mt-1 text-xl font-semibold">0 sampai 5</dd>
             </div>
           </dl>
         </div>
@@ -123,7 +123,7 @@ export default function Home() {
               Sumbu radar
             </h2>
             <p className="mt-2 text-2xl font-semibold">
-              Sepuluh domain DOE C2M2 v2.0, dipetakan ke IEC 62443
+              Sepuluh domain DOE C2M2 v2.0, dipetakan ke IEC 62443 dan ISO/IEC 27001:2022
             </p>
           </div>
         </div>
@@ -163,7 +163,7 @@ export default function Home() {
             {
               n: "02",
               t: "Jawab 40 butir",
-              d: "Empat praktik per domain. Setiap praktik dinilai 0-5 sesuai kondisi lapangan.",
+              d: "Empat praktik per domain. Setiap praktik dinilai 0 sampai 5 sesuai kondisi lapangan.",
             },
             {
               n: "03",
@@ -192,7 +192,7 @@ export default function Home() {
                 <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
                 <div>
                   <p className="text-xs font-medium">
-                    <span className="font-mono text-[#71717A]">{g.value}</span> | {g.name}
+                    <span className="font-mono text-[#71717A]">{g.value}</span> {g.name}
                   </p>
                   <p className="text-[11px] text-[#71717A]">{g.hint}</p>
                 </div>
@@ -250,7 +250,7 @@ export default function Home() {
       <footer className="border-t border-[#E7E5E4] bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
           <span>OT Maturity Assessment</span>
-          <span>DOE C2M2 v2.0 | IEC 62443-2-1, 3-2, 3-3, 2-4 | NIST SP 800-82 R3</span>
+          <span>DOE C2M2 v2.0, IEC 62443-2-1, 3-2, 3-3, 2-4, NIST SP 800-82 R3, ISO/IEC 27001:2022</span>
         </div>
       </footer>
     </div>

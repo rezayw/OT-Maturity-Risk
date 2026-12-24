@@ -25,6 +25,7 @@ export type Domain = {
   short: string;
   c2m2: string;
   fr: string;
+  iso: string;
   questions: Question[];
 };
 
@@ -35,6 +36,7 @@ export const DOMAINS: Domain[] = [
     short: "Program",
     c2m2: "Cybersecurity Program Management",
     fr: "IEC 62443-2-1",
+    iso: "ISO/IEC 27001 klausul 4, 5, 6, 9, 10 dan A.5.1",
     questions: [
       {
         id: "CPM1",
@@ -64,6 +66,7 @@ export const DOMAINS: Domain[] = [
     short: "Risiko",
     c2m2: "Risk Management",
     fr: "IEC 62443-2-1",
+    iso: "ISO/IEC 27001 klausul 6.1 dan A.5.7",
     questions: [
       {
         id: "RM1",
@@ -93,6 +96,7 @@ export const DOMAINS: Domain[] = [
     short: "Arsitektur",
     c2m2: "Cybersecurity Architecture",
     fr: "IEC 62443-3-2, FR5 RDF",
+    iso: "ISO/IEC 27001 A.8.20, A.8.21, A.8.22",
     questions: [
       {
         id: "CA1",
@@ -122,6 +126,7 @@ export const DOMAINS: Domain[] = [
     short: "Aset & Konfigurasi",
     c2m2: "Asset, Change, and Configuration Management",
     fr: "IEC 62443-2-1, FR3 SI",
+    iso: "ISO/IEC 27001 A.5.9, A.5.10, A.8.9, A.8.32",
     questions: [
       {
         id: "ACM1",
@@ -151,6 +156,7 @@ export const DOMAINS: Domain[] = [
     short: "Identitas & Akses",
     c2m2: "Identity and Access Management",
     fr: "FR1 IAC, FR2 UC",
+    iso: "ISO/IEC 27001 A.5.15 sampai A.5.18 dan A.8.5",
     questions: [
       {
         id: "IAM1",
@@ -180,6 +186,7 @@ export const DOMAINS: Domain[] = [
     short: "Kerentanan",
     c2m2: "Threat and Vulnerability Management",
     fr: "FR3 SI, IEC 62443-2-3",
+    iso: "ISO/IEC 27001 A.8.8",
     questions: [
       {
         id: "TVM1",
@@ -209,6 +216,7 @@ export const DOMAINS: Domain[] = [
     short: "Situational Awareness",
     c2m2: "Situational Awareness",
     fr: "FR6 TRE",
+    iso: "ISO/IEC 27001 A.8.15 dan A.8.16",
     questions: [
       {
         id: "SA1",
@@ -238,6 +246,7 @@ export const DOMAINS: Domain[] = [
     short: "Incident & Continuity",
     c2m2: "Event and Incident Response, Continuity of Operations",
     fr: "FR6 TRE, FR7 RA",
+    iso: "ISO/IEC 27001 A.5.24 sampai A.5.30 dan A.8.13",
     questions: [
       {
         id: "EIR1",
@@ -267,6 +276,7 @@ export const DOMAINS: Domain[] = [
     short: "Rantai Pasok",
     c2m2: "Supply Chain and External Dependencies Management",
     fr: "IEC 62443-2-4",
+    iso: "ISO/IEC 27001 A.5.19 sampai A.5.23",
     questions: [
       {
         id: "EDM1",
@@ -296,6 +306,7 @@ export const DOMAINS: Domain[] = [
     short: "Workforce",
     c2m2: "Workforce Management",
     fr: "IEC 62443-2-1",
+    iso: "ISO/IEC 27001 klausul 7.2 dan A.6.3",
     questions: [
       {
         id: "WM1",

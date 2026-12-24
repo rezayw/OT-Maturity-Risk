@@ -180,12 +180,12 @@ export default function ResultClient() {
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold">
             {state.meta.org || "Organisasi"}
-            <span className="text-[#A8A29E]"> — </span>
+            <span className="text-[#A8A29E]">, </span>
             {state.meta.asset || "Aset OT"}
           </h1>
           <p className="mt-1 text-xs text-[#71717A]">
             Penilai {state.meta.assessor || "-"}
-            {state.meta.role ? ` (${state.meta.role})` : ""} | {state.meta.date} |{" "}
+            {state.meta.role ? ` (${state.meta.role})` : ""}, {state.meta.date},{" "}
             <Link
               href="/dashboard"
               className="text-[#0F5257] underline decoration-[#C7DADB] underline-offset-2"
@@ -201,7 +201,7 @@ export default function ResultClient() {
               state.meta.email,
             ]
               .filter(Boolean)
-              .join(" | ")}
+              .join(", ")}
           </p>
         </div>
       </div>
@@ -226,7 +226,7 @@ export default function ResultClient() {
           </p>
           <p className="mt-1.5 text-[15px] font-medium">{strong.label}</p>
           <p className="mt-1 text-xs text-[#71717A]">
-            {fmt(strong.score)} | {strong.level}
+            {fmt(strong.score)} ({strong.level})
           </p>
         </div>
 
@@ -236,7 +236,7 @@ export default function ResultClient() {
           </p>
           <p className="mt-1.5 text-[15px] font-medium">{weak.label}</p>
           <p className="mt-1 text-xs text-[#71717A]">
-            {fmt(weak.score)} | {weak.level}
+            {fmt(weak.score)} ({weak.level})
           </p>
         </div>
       </div>
@@ -323,7 +323,7 @@ export default function ResultClient() {
             </thead>
             <tbody className="divide-y divide-[#F1F0EE]">
               {scores.map((s) => {
-                const g = gradeOf(levelIndex(s.score));
+                const g = gradeOf(s.levelIdx);
                 return (
                   <tr key={s.code} className="transition hover:bg-[#FAFAF9]">
                     <td className="px-5 py-2.5">{s.label}</td>
@@ -353,7 +353,7 @@ export default function ResultClient() {
                       <span className="hidden print:inline">{s.target}</span>
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#71717A]">
-                      {s.gap ? fmt(s.gap) : "—"}
+                      {fmt(s.gap)}
                     </td>
                   </tr>
                 );
@@ -362,9 +362,10 @@ export default function ResultClient() {
           </table>
         </div>
         <p className="mt-4 text-[11px] leading-relaxed text-[#71717A]">
-          Skor domain adalah rata-rata jawaban (0-5) pada domain tersebut. Angka ini heuristik
-          untuk menentukan prioritas, bukan hasil asesmen sertifikasi C2M2 dan tidak menghitung
-          security level IEC 62443-3-3.
+          Skor domain adalah rata-rata jawaban 0 sampai 5. Level domain mengikuti praktik terendah
+          pada domain tersebut sesuai prinsip all-or-nothing C2M2, dan gap dihitung dari level
+          terhadap target. Angka ini heuristik untuk menentukan prioritas, bukan hasil asesmen
+          sertifikasi C2M2 dan tidak menghitung security level IEC 62443-3-3.
         </p>
       </div>
     </AppShell>

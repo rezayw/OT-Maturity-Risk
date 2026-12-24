@@ -15,6 +15,7 @@ export type AssessmentMeta = {
   email?: string;
   consent?: boolean;
   consentAt?: string;
+  consentVersion?: string;
 };
 
 export type AssessmentPayload = {
@@ -22,6 +23,7 @@ export type AssessmentPayload = {
   meta: AssessmentMeta;
   answers: Answers;
   targets: Targets;
+  notes?: Record<string, string>;
 };
 
 export type DomainScore = {
@@ -30,10 +32,12 @@ export type DomainScore = {
   short: string;
   c2m2: string;
   fr: string;
+  iso: string;
   score: number;
+  levelIdx: number;
+  level: string;
   target: number;
   gap: number;
-  level: string;
 };
 
 export function levelIndex(score: number): number {
@@ -49,15 +53,23 @@ export function levelName(score: number): string {
   return LEVELS[levelIndex(score)].name;
 }
 
+/** Rata-rata nilai praktik pada satu domain (dipakai untuk radar dan tren). */
 export function domainScore(domain: Domain, answers: Answers): number {
   const values = domain.questions.map((q) => answers[q.id] ?? 0);
   const sum = values.reduce((a, b) => a + b, 0);
   return Math.round((sum / values.length) * 100) / 100;
 }
 
+/** Level domain mengikuti prinsip all-or-nothing C2M2: praktik terendah menentukan level. */
+export function domainLevel(domain: Domain, answers: Answers): number {
+  const values = domain.questions.map((q) => answers[q.id] ?? 0);
+  return Math.min(...values);
+}
+
 export function computeScores(answers: Answers, targets: Targets): DomainScore[] {
   return DOMAINS.map((d) => {
     const score = domainScore(d, answers);
+    const levelIdx = domainLevel(d, answers);
     const target = targets[d.code] ?? 3;
     return {
       code: d.code,
@@ -65,10 +77,12 @@ export function computeScores(answers: Answers, targets: Targets): DomainScore[]
       short: d.short,
       c2m2: d.c2m2,
       fr: d.fr,
+      iso: d.iso,
       score,
+      levelIdx,
+      level: LEVELS[levelIdx].name,
       target,
-      gap: Math.max(0, Math.round((target - score) * 100) / 100),
-      level: levelName(score),
+      gap: Math.max(0, target - levelIdx),
     };
   });
 }
