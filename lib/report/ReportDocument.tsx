@@ -10,118 +10,118 @@ import {
   G,
 } from "@react-pdf/renderer";
 import { DOMAINS, LEVELS } from "@/lib/domains";
-import {
-  computeScores,
-  overallScore,
-  levelName,
-  levelIndex,
-  fmt,
-  type AssessmentPayload,
-  type DomainScore,
-} from "@/lib/scoring";
+import { computeScores, overallScore, levelName, levelIndex, fmt, type AssessmentPayload, type DomainScore } from "@/lib/scoring";
 import { axes, labelPos, MAX_LEVEL, polygonPoints, rings } from "@/lib/radar";
-import { gradeOf } from "@/lib/theme";
+import { analyse, domainComment, gradeColors, horizonFor, OT_KNOWLEDGE } from "@/lib/report/rules";
 
-const NAVY = "#0F5257";
+const TEAL = "#0F5257";
+const TEAL_SOFT = "#E8F1F1";
+const COPPER = "#B45309";
+const COPPER_SOFT = "#FDF4E8";
 const INK = "#14181F";
 const MUTED = "#71717A";
 const LINE = "#E7E5E4";
-const AMBER = "#B45309";
+const PAPER = "#FAFAF9";
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 44, paddingBottom: 52, paddingHorizontal: 44, fontFamily: "Helvetica", fontSize: 9.5, color: INK },
-  footer: { position: "absolute", bottom: 24, left: 44, right: 44, flexDirection: "row", justifyContent: "space-between", fontSize: 7.5, color: MUTED, borderTopWidth: 0.5, borderTopColor: LINE, paddingTop: 6 },
-  h1: { fontSize: 17, fontFamily: "Helvetica-Bold", color: INK, marginBottom: 4 },
-  h2: { fontSize: 11.5, fontFamily: "Helvetica-Bold", color: NAVY, marginBottom: 8, marginTop: 14 },
-  eyebrow: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: NAVY, letterSpacing: 1.2, marginBottom: 6 },
-  p: { fontSize: 9.5, lineHeight: 1.5, color: INK, marginBottom: 6 },
-  small: { fontSize: 8, color: MUTED, lineHeight: 1.45 },
-  coverBand: { backgroundColor: NAVY, padding: 28, borderRadius: 6 },
-  coverKicker: { fontSize: 8, color: "#9EC5C7", letterSpacing: 1.6, fontFamily: "Helvetica-Bold", marginBottom: 10 },
-  coverTitle: { fontSize: 26, color: "#ffffff", fontFamily: "Helvetica-Bold", lineHeight: 1.15 },
-  coverSub: { fontSize: 10, color: "#CFE3E4", marginTop: 10, lineHeight: 1.4 },
-  metaRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: LINE, paddingVertical: 7 },
-  metaKey: { width: 130, fontSize: 8, color: MUTED, letterSpacing: 0.6 },
-  metaVal: { flex: 1, fontSize: 10.5, color: INK },
-  statRow: { flexDirection: "row", marginBottom: 14 },
-  stat: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 6, padding: 10, marginRight: 8 },
-  statLast: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 6, padding: 10 },
-  statLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.8, marginBottom: 4 },
-  statValue: { fontSize: 18, fontFamily: "Helvetica-Bold", color: INK },
-  statHint: { fontSize: 8, color: MUTED, marginTop: 2 },
-  legendRow: { flexDirection: "row", justifyContent: "center", marginTop: 4 },
+  page: { paddingTop: 40, paddingBottom: 50, paddingHorizontal: 40, fontFamily: "Helvetica", fontSize: 9.5, color: INK },
+  footer: {
+    position: "absolute",
+    bottom: 22,
+    left: 40,
+    right: 40,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 7,
+    color: MUTED,
+    borderTopWidth: 0.5,
+    borderTopColor: LINE,
+    paddingTop: 6,
+  },
+  eyebrow: { fontSize: 7, fontFamily: "Helvetica-Bold", color: COPPER, letterSpacing: 1.4, marginBottom: 3 },
+  sectionTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: INK, marginBottom: 2 },
+  rule: { width: 42, height: 2.5, backgroundColor: TEAL, marginTop: 6, marginBottom: 14 },
+  h2: { fontSize: 11, fontFamily: "Helvetica-Bold", color: TEAL, marginTop: 14, marginBottom: 6 },
+  p: { fontSize: 9, lineHeight: 1.5, color: INK, marginBottom: 6 },
+  small: { fontSize: 7.6, color: MUTED, lineHeight: 1.45 },
+
+  coverBand: { backgroundColor: TEAL, padding: 26, borderRadius: 8 },
+  coverKicker: { fontSize: 7.5, color: "#9EC5C7", letterSpacing: 1.6, fontFamily: "Helvetica-Bold", marginBottom: 10 },
+  coverOrg: { fontSize: 25, color: "#FFFFFF", fontFamily: "Helvetica-Bold", lineHeight: 1.1 },
+  coverSub: { fontSize: 10, color: "#CFE3E4", marginTop: 8, lineHeight: 1.4 },
+  coverStripe: { height: 3, backgroundColor: COPPER, marginTop: 0 },
+
+  metaRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: LINE, paddingVertical: 6 },
+  metaKey: { width: 122, fontSize: 7, color: MUTED, letterSpacing: 0.6, paddingTop: 1.5 },
+  metaVal: { flex: 1, fontSize: 9.5, color: INK },
+
+  kpiRow: { flexDirection: "row", marginTop: 4, marginBottom: 10 },
+  kpi: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 6, paddingTop: 8, paddingBottom: 8, paddingHorizontal: 9, marginRight: 8 },
+  kpiLast: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 6, paddingTop: 8, paddingBottom: 8, paddingHorizontal: 9 },
+  kpiLabel: { fontSize: 6.4, color: MUTED, letterSpacing: 0.8, marginBottom: 3 },
+  kpiValue: { fontSize: 17, fontFamily: "Helvetica-Bold", color: INK },
+  kpiHint: { fontSize: 6.8, color: MUTED, marginTop: 2 },
+
+  verdict: { borderLeftWidth: 3, borderRadius: 4, padding: 10, marginBottom: 12 },
+  verdictLabel: { fontSize: 6.6, fontFamily: "Helvetica-Bold", letterSpacing: 1, marginBottom: 3 },
+  verdictTitle: { fontSize: 11.5, fontFamily: "Helvetica-Bold", color: INK },
+
+  chip: { borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1.5, fontSize: 6.8, fontFamily: "Helvetica-Bold" },
+
+  tableHead: { flexDirection: "row", backgroundColor: PAPER, borderBottomWidth: 0.6, borderBottomColor: LINE, paddingVertical: 5 },
+  tableRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: LINE, paddingVertical: 5, alignItems: "center" },
+  th: { fontSize: 6.8, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 0.5 },
+  td: { fontSize: 7.8, color: INK },
+
+  radarLegend: { flexDirection: "row", justifyContent: "center", marginTop: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", marginHorizontal: 8 },
-  legendText: { fontSize: 7.5, color: MUTED, marginLeft: 4 },
-  tableHead: { flexDirection: "row", backgroundColor: "#FAFAF9", borderBottomWidth: 0.6, borderBottomColor: LINE, paddingVertical: 6 },
-  tableRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: LINE, paddingVertical: 6 },
-  th: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 0.5 },
-  td: { fontSize: 8.5, color: INK },
-  colDomain: { flex: 1, paddingHorizontal: 4 },
-  colCode: { width: 44, paddingHorizontal: 4 },
-  colNum: { width: 42, paddingHorizontal: 4 },
-  colLevel: { width: 66, paddingHorizontal: 4 },
-  colGap: { width: 44, paddingHorizontal: 4 },
-  domainBlock: { borderWidth: 0.6, borderColor: LINE, borderRadius: 6, padding: 12, marginBottom: 10 },
-  domainHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 },
-  domainName: { fontSize: 11.5, fontFamily: "Helvetica-Bold", color: INK },
-  domainMeta: { fontSize: 7.5, color: MUTED, marginTop: 2 },
-  domainBadge: { fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY, textAlign: "right" },
-  badgeHint: { fontSize: 7.5, color: MUTED, textAlign: "right", marginTop: 2 },
-  labelSmall: { fontSize: 7, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 0.8, marginBottom: 3, marginTop: 6 },
-  finding: { fontSize: 8.5, lineHeight: 1.45, color: INK, marginBottom: 3 },
-  rec: { fontSize: 8.5, lineHeight: 1.45, color: INK, marginBottom: 5 },
-  priorityRow: { flexDirection: "row", marginBottom: 6 },
-  priorityNum: { width: 18, fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY },
-  priorityBody: { flex: 1 },
-  priorityTitle: { fontSize: 9, fontFamily: "Helvetica-Bold", color: INK },
-  priorityText: { fontSize: 8, color: MUTED, lineHeight: 1.45, marginTop: 1 },
-  quote: { borderLeftWidth: 2, borderLeftColor: NAVY, paddingLeft: 10, marginTop: 6, marginBottom: 8 },
+  legendText: { fontSize: 7, color: MUTED, marginLeft: 4 },
+
+  domainCard: { borderWidth: 0.6, borderColor: LINE, borderRadius: 6, padding: 10, marginBottom: 8 },
+  domainHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 5 },
+  domainName: { fontSize: 10, fontFamily: "Helvetica-Bold", color: INK },
+  domainMeta: { fontSize: 6.8, color: MUTED, marginTop: 2 },
+  labelSmall: { fontSize: 6.4, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 0.8, marginBottom: 2.5, marginTop: 5 },
+  finding: { fontSize: 7.6, lineHeight: 1.4, color: INK, marginBottom: 2.5 },
+  rec: { fontSize: 7.6, lineHeight: 1.4, color: INK, marginBottom: 3 },
+
+  weaknessRow: { flexDirection: "row", marginBottom: 5 },
+  weaknessNum: { width: 16, fontSize: 7.4, fontFamily: "Helvetica-Bold", color: COPPER },
+  weaknessBody: { flex: 1 },
+  weaknessName: { fontSize: 8, fontFamily: "Helvetica-Bold", color: INK },
+  weaknessText: { fontSize: 7.4, color: MUTED, lineHeight: 1.4 },
+
+  infoHead: { backgroundColor: TEAL, paddingVertical: 4, paddingHorizontal: 5, borderRadius: 3 },
+  infoHeadText: { fontSize: 6.8, fontFamily: "Helvetica-Bold", color: "#FFFFFF", letterSpacing: 0.6 },
 });
 
-type Props = { state: AssessmentPayload };
+const RADAR_W = 470;
+const RADAR_H = 388;
+const RCX = RADAR_W / 2;
+const RCY = 196;
+const RR = 124;
 
-function SectionTitle({ children }: { children: string }) {
-  return <Text style={styles.h1}>{children}</Text>;
-}
-
-function TableHeader() {
-  return (
-    <View style={styles.tableHead} fixed>
-      <Text style={[styles.th, styles.colDomain]}>Domain</Text>
-      <Text style={[styles.th, styles.colCode]}>Kode</Text>
-      <Text style={[styles.th, styles.colNum]}>Skor</Text>
-      <Text style={[styles.th, styles.colLevel]}>Level</Text>
-      <Text style={[styles.th, styles.colNum]}>Target</Text>
-      <Text style={[styles.th, styles.colGap]}>Gap</Text>
-    </View>
-  );
-}
-
-function ScoreTable({ scores }: { scores: DomainScore[] }) {
+function SectionHeader({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
     <View>
-      <TableHeader />
-      {scores.map((s) => (
-        <View key={s.code} style={styles.tableRow} wrap={false}>
-          <Text style={[styles.td, styles.colDomain]}>{s.label}</Text>
-          <Text style={[styles.td, styles.colCode]}>{s.code}</Text>
-          <Text style={[styles.td, styles.colNum]}>{fmt(s.score)}</Text>
-          <Text style={[styles.td, styles.colLevel, { color: gradeOf(levelIndex(s.score)).color }]}>
-            {s.level}
-          </Text>
-          <Text style={[styles.td, styles.colNum]}>{s.target}</Text>
-          <Text style={[styles.td, styles.colGap]}>{s.gap ? fmt(s.gap) : "-"}</Text>
-        </View>
-      ))}
+      <Text style={styles.eyebrow}>{eyebrow}</Text>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.rule} />
     </View>
   );
 }
 
-const RADAR_W = 480;
-const RADAR_H = 400;
-const RCX = RADAR_W / 2;
-const RCY = 200;
-const RR = 126;
+function PageFooter({ org }: { org: string }) {
+  return (
+    <Text style={styles.footer} fixed render={({ pageNumber, totalPages }) => (
+      `${org || "OT Maturity Assessment"} · Laporan Penilaian OT Maturity · Halaman ${pageNumber} dari ${totalPages}`
+    )} />
+  );
+}
+
+function Chip({ text, color, bg }: { text: string; color: string; bg: string }) {
+  return <Text style={[styles.chip, { color, backgroundColor: bg }]}>{text}</Text>;
+}
 
 function RadarPdf({ scores }: { scores: DomainScore[] }) {
   const n = scores.length;
@@ -140,56 +140,38 @@ function RadarPdf({ scores }: { scores: DomainScore[] }) {
           <Line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="#E7E5E4" strokeWidth={0.7} />
         ))}
         {[1, 2, 3, 4, 5].map((v) => (
-          <Text
-            key={v}
-            x={RCX + 3}
-            y={RCY - (v / MAX_LEVEL) * RR + 3}
-            style={{ fontSize: 6 }}
-            fill="#A8A29E"
-          >
+          <Text key={v} x={RCX + 3} y={RCY - (v / MAX_LEVEL) * RR + 3} style={{ fontSize: 6 }} fill="#A8A29E">
             {String(v)}
           </Text>
         ))}
-        <Polygon points={target} fill="none" stroke={AMBER} strokeWidth={1.4} strokeDasharray="5 3" />
-        <Polygon points={current} fill={NAVY} fillOpacity={0.18} stroke={NAVY} strokeWidth={1.8} />
+        <Polygon points={target} fill="none" stroke={COPPER} strokeWidth={1.4} strokeDasharray="5 3" />
+        <Polygon points={current} fill={TEAL} fillOpacity={0.18} stroke={TEAL} strokeWidth={1.8} />
         {scores.map((s, i) => {
           const p = labelPos(i, n, RCX, RCY, RR + 16);
           const isTop = p.dy < 0;
           const y1 = isTop ? p.y - 4 : p.y + 5;
           return (
             <G key={s.code}>
-              <Text
-                x={p.x}
-                y={y1}
-                style={{ fontSize: 7.6, fontFamily: "Helvetica-Bold" }}
-                fill={INK}
-                textAnchor={p.anchor}
-              >
+              <Text x={p.x} y={y1} style={{ fontSize: 7.4, fontFamily: "Helvetica-Bold" }} fill={INK} textAnchor={p.anchor}>
                 {s.short}
               </Text>
-              <Text
-                x={p.x}
-                y={y1 + 8}
-                style={{ fontSize: 6.6 }}
-                fill={MUTED}
-                textAnchor={p.anchor}
-              >
+              <Text x={p.x} y={y1 + 8} style={{ fontSize: 6.4 }} fill={MUTED} textAnchor={p.anchor}>
                 {`${s.code} \u00b7 ${fmt(s.score)}`}
               </Text>
             </G>
           );
         })}
       </Svg>
-      <View style={styles.legendRow}>
+      <View style={styles.radarLegend}>
         <View style={styles.legendItem}>
-          <Svg width={26} height={8}>
-            <Line x1={0} y1={4} x2={26} y2={4} stroke={NAVY} strokeWidth={1.8} />
+          <Svg width={24} height={8}>
+            <Line x1={0} y1={4} x2={24} y2={4} stroke={TEAL} strokeWidth={1.8} />
           </Svg>
           <Text style={styles.legendText}>Current</Text>
         </View>
         <View style={styles.legendItem}>
-          <Svg width={26} height={8}>
-            <Line x1={0} y1={4} x2={26} y2={4} stroke={AMBER} strokeWidth={1.4} strokeDasharray="4 3" />
+          <Svg width={24} height={8}>
+            <Line x1={0} y1={4} x2={24} y2={4} stroke={COPPER} strokeWidth={1.4} strokeDasharray="4 3" />
           </Svg>
           <Text style={styles.legendText}>Target</Text>
         </View>
@@ -198,80 +180,72 @@ function RadarPdf({ scores }: { scores: DomainScore[] }) {
   );
 }
 
-export default function ReportDocument({ state }: Props) {
+function ScoreBars({ scores }: { scores: DomainScore[] }) {
+  return (
+    <View style={{ marginTop: 4 }}>
+      {scores.map((s) => {
+        const g = gradeColors(s.score);
+        return (
+          <View key={s.code} style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
+            <Text style={{ width: 118, fontSize: 7.4, color: INK }}>{s.label}</Text>
+            <View style={{ flex: 1, height: 7, backgroundColor: "#F1F0EE", borderRadius: 3, marginRight: 8 }}>
+              <View style={{ width: `${(s.score / 5) * 100}%`, height: 7, backgroundColor: g.color, borderRadius: 3 }} />
+            </View>
+            <Text style={{ width: 26, fontSize: 7.4, fontFamily: "Helvetica-Bold", color: INK, textAlign: "right" }}>
+              {fmt(s.score)}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export default function ReportDocument({ state }: { state: AssessmentPayload }) {
   const scores = computeScores(state.answers, state.targets);
   const overall = overallScore(scores);
-  const sorted = [...scores].sort((a, b) => a.score - b.score);
-  const weak = sorted[0];
-  const strong = sorted[sorted.length - 1];
-  const belowTarget = scores.filter((s) => s.gap > 0);
-  const priorities = sorted.slice(0, 3);
-  const maxGap = scores.reduce((a, b) => (b.gap > a.gap ? b : a), scores[0]);
-  const domainByCode = (code: string) => DOMAINS.find((d) => d.code === code)!;
+  const a = analyse(state, scores, overall);
   const meta = state.meta;
+  const domainByCode = (code: string) => DOMAINS.find((d) => d.code === code)!;
 
   return (
     <Document
       title={`Laporan Penilaian OT Maturity - ${meta.org || "Organisasi"}`}
       author={meta.assessor || "OT Maturity Assessment"}
-      subject="Penilaian maturity keamanan OT berbasis DOE C2M2 v2.0, IEC 62443, dan NIST SP 800-82 R3"
+      subject="Laporan penilaian maturity keamanan OT berbasis DOE C2M2 v2.0, IEC 62443, dan NIST SP 800-82 R3"
     >
-      {/* Cover */}
+      {/* COVER */}
       <Page size="A4" style={styles.page}>
         <View style={styles.coverBand}>
-          <Text style={styles.coverKicker}>LAPORAN PENILAIAN</Text>
-          <Text style={styles.coverTitle}>OT Maturity Assessment</Text>
+          <Text style={styles.coverKicker}>LAPORAN PENILAIAN MATURITY OT</Text>
+          <Text style={styles.coverOrg}>{meta.org || "Organisasi"}</Text>
           <Text style={styles.coverSub}>
-            10 domain DOE C2M2 v2.0, dipetakan ke IEC 62443 dan NIST SP 800-82 R3
+            {meta.asset || "Aset OT"} · {meta.date}
           </Text>
         </View>
+        <View style={styles.coverStripe} />
 
-        <View style={{ marginTop: 36 }}>
-          <Text style={styles.eyebrow}>IDENTITAS PENILAIAN</Text>
-          <View style={styles.metaRow}>
-            <Text style={styles.metaKey}>ORGANISASI</Text>
-            <Text style={styles.metaVal}>{meta.org || "-"}</Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Text style={styles.metaKey}>ASET / AREA</Text>
-            <Text style={styles.metaVal}>{meta.asset || "-"}</Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Text style={styles.metaKey}>PENILAI</Text>
-            <Text style={styles.metaVal}>
-              {meta.assessor || "-"}
-              {meta.role ? ` · ${meta.role}` : ""}
-            </Text>
-          </View>
-          {meta.email ? (
-            <View style={styles.metaRow}>
-              <Text style={styles.metaKey}>EMAIL</Text>
-              <Text style={styles.metaVal}>{meta.email}</Text>
-            </View>
-          ) : null}
-          {meta.sector ? (
-            <View style={styles.metaRow}>
-              <Text style={styles.metaKey}>SEKTOR INDUSTRI</Text>
-              <Text style={styles.metaVal}>{meta.sector}</Text>
-            </View>
-          ) : null}
-          {meta.employees || meta.sites ? (
-            <View style={styles.metaRow}>
-              <Text style={styles.metaKey}>PROFIL ORGANISASI</Text>
-              <Text style={styles.metaVal}>
-                {[
-                  meta.employees ? `${meta.employees} karyawan` : "",
-                  meta.sites ? `${meta.sites}` : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+        <View style={{ marginTop: 22, flexDirection: "row" }}>
+          <View style={{ flex: 1, marginRight: 16 }}>
+            <Text style={styles.eyebrow}>DISUSUN UNTUK</Text>
+            <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold", color: INK }}>{meta.org || "-"}</Text>
+            <Text style={styles.small}>{meta.asset || "-"}</Text>
+            {meta.sector ? <Text style={styles.small}>{meta.sector}</Text> : null}
+            {(meta.employees || meta.sites) && (
+              <Text style={styles.small}>
+                {[meta.employees ? `${meta.employees} karyawan` : "", meta.sites].filter(Boolean).join(" · ")}
               </Text>
-            </View>
-          ) : null}
-          <View style={styles.metaRow}>
-            <Text style={styles.metaKey}>TANGGAL</Text>
-            <Text style={styles.metaVal}>{meta.date}</Text>
+            )}
           </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.eyebrow}>PENILAI</Text>
+            <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold", color: INK }}>{meta.assessor || "-"}</Text>
+            <Text style={styles.small}>{meta.role || "-"}</Text>
+            {meta.email ? <Text style={styles.small}>{meta.email}</Text> : null}
+          </View>
+        </View>
+
+        <View style={{ marginTop: 16 }}>
           <View style={styles.metaRow}>
             <Text style={styles.metaKey}>SKOR TOTAL</Text>
             <Text style={styles.metaVal}>
@@ -279,8 +253,14 @@ export default function ReportDocument({ state }: Props) {
             </Text>
           </View>
           <View style={styles.metaRow}>
+            <Text style={styles.metaKey}>KATEGORI RISIKO</Text>
+            <View style={{ flex: 1 }}>
+              <Chip text={a.risk.label.toUpperCase()} color={a.risk.color} bg={a.risk.bg} />
+            </View>
+          </View>
+          <View style={styles.metaRow}>
             <Text style={styles.metaKey}>METODE</Text>
-            <Text style={styles.metaVal}>Self-assessment, kuesioner 40 butir</Text>
+            <Text style={styles.metaVal}>Self-assessment, kuesioner 40 butir, 10 domain C2M2 v2.0</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaKey}>PERSETUJUAN DATA</Text>
@@ -292,155 +272,279 @@ export default function ReportDocument({ state }: Props) {
           </View>
         </View>
 
-        <View style={{ marginTop: 32 }}>
-          <Text style={styles.small}>
-            Disusun berdasarkan DOE Cybersecurity Capability Maturity Model (C2M2) v2.0, IEC 62443
-            (2-1, 3-2, 3-3, 2-4), dan NIST SP 800-82 R3. Hasil bersifat self-assessment dan tidak
-            merupakan hasil asesmen sertifikasi.
-          </Text>
-        </View>
-
-        <View style={{ marginTop: 28 }}>
+        <View style={{ marginTop: 22 }}>
           <Text style={styles.eyebrow}>ISI LAPORAN</Text>
           {[
-            "Ringkasan eksekutif dan radar diagram",
-            "Skor per domain terhadap target",
-            "Detail temuan dan rekomendasi per domain",
-            "Metodologi dan pemetaan standar",
-            "Lampiran jawaban lengkap",
+            "Ringkasan eksekutif dan tiga prioritas perbaikan",
+            "Profil maturity: radar diagram, skor, dan horizon target",
+            "Tentang OT dan kelemahan umum ICS",
+            "Hasil analisis per domain",
+            "Kesimpulan, roadmap, metodologi, dan lampiran jawaban",
           ].map((item, i) => (
-            <Text key={item} style={styles.small}>
+            <Text key={item} style={[styles.small, { color: "#52525B" }]}>
               {`${i + 1}.  ${item}`}
             </Text>
           ))}
         </View>
 
-        <Text
-          style={styles.footer}
-          fixed
-          render={({ pageNumber }) => `Halaman ${pageNumber}`}
-        />
+        <View style={{ marginTop: 18 }}>
+          <Text style={styles.small}>
+            Disusun berdasarkan DOE C2M2 v2.0, IEC 62443 (2-1, 3-2, 3-3, 2-4), dan NIST SP 800-82 R3.
+            Hasil bersifat self-assessment dan bukan hasil asesmen sertifikasi.
+          </Text>
+        </View>
+
+        <PageFooter org={meta.org} />
       </Page>
 
-      {/* Executive summary + radar */}
+      {/* EXECUTIVE SUMMARY */}
       <Page size="A4" style={styles.page}>
-        <SectionTitle>Ringkasan Eksekutif</SectionTitle>
-        <Text style={styles.p}>
-          Penilaian atas {meta.asset || "aset OT"} menunjukkan skor total {fmt(overall)} dari 5
-          dengan level {levelName(overall)}. Skor ini rata-rata dari 10 domain C2M2, masing-masing
-          dihitung dari 4 praktik yang dinilai 0-5.
-        </Text>
-        <Text style={styles.p}>
-          Domain terkuat adalah {strong.label} ({fmt(strong.score)}), domain terlemah adalah{" "}
-          {weak.label} ({fmt(weak.score)}). Sebanyak {belowTarget.length} dari 10 domain masih di
-          bawah target yang ditetapkan.
-        </Text>
+        <SectionHeader eyebrow="BAGIAN 1" title="Ringkasan Eksekutif" />
 
-        <View style={styles.statRow} wrap={false}>
-          <View style={styles.stat}>
-            <Text style={styles.statLabel}>SKOR TOTAL</Text>
-            <Text style={styles.statValue}>{fmt(overall)}</Text>
-            <Text style={styles.statHint}>dari 5 · {levelName(overall)}</Text>
+        <View style={[styles.verdict, { backgroundColor: a.risk.bg, borderLeftColor: a.risk.color }]}>
+          <Text style={[styles.verdictLabel, { color: a.risk.color }]}>KESIMPULAN UTAMA</Text>
+          <Text style={styles.verdictTitle}>{a.band.title}</Text>
+          <Text style={[styles.p, { marginTop: 4, marginBottom: 0, fontSize: 8.4 }]}>{a.band.condition}</Text>
+        </View>
+
+        <View style={styles.kpiRow}>
+          <View style={[styles.kpi, { borderTopWidth: 3, borderTopColor: TEAL }]}>
+            <Text style={styles.kpiLabel}>SKOR TOTAL</Text>
+            <Text style={styles.kpiValue}>{fmt(overall)}</Text>
+            <Text style={styles.kpiHint}>dari 5 · {levelName(overall)}</Text>
           </View>
-          <View style={styles.stat}>
-            <Text style={styles.statLabel}>DOMAIN DI BAWAH TARGET</Text>
-            <Text style={styles.statValue}>{belowTarget.length}</Text>
-            <Text style={styles.statHint}>dari 10 domain</Text>
+          <View style={[styles.kpi, { borderTopWidth: 3, borderTopColor: a.risk.color }]}>
+            <Text style={styles.kpiLabel}>KATEGORI RISIKO</Text>
+            <Text style={[styles.kpiValue, { color: a.risk.color }]}>{a.risk.label}</Text>
+            <Text style={styles.kpiHint}>{a.belowTarget.length} domain di bawah target</Text>
           </View>
-          <View style={styles.statLast}>
-            <Text style={styles.statLabel}>GAP TERBESAR</Text>
-            <Text style={styles.statValue}>{maxGap.gap > 0 ? fmt(maxGap.gap) : "-"}</Text>
-            <Text style={styles.statHint}>
-              {maxGap.gap > 0 ? maxGap.label : "Semua domain mencapai target"}
+          <View style={[styles.kpi, { borderTopWidth: 3, borderTopColor: COPPER }]}>
+            <Text style={styles.kpiLabel}>GAP TERBESAR</Text>
+            <Text style={styles.kpiValue}>{a.maxGap.gap > 0 ? fmt(a.maxGap.gap) : "-"}</Text>
+            <Text style={styles.kpiHint}>
+              {a.maxGap.gap > 0 ? a.maxGap.label : "Semua domain mencapai target"}
             </Text>
+          </View>
+          <View style={[styles.kpiLast, { borderTopWidth: 3, borderTopColor: "#A8A29E" }]}>
+            <Text style={styles.kpiLabel}>QUICK WIN</Text>
+            <Text style={styles.kpiValue}>{a.quickWins.length}</Text>
+            <Text style={styles.kpiHint}>domain dengan gap maks. 0,75</Text>
           </View>
         </View>
 
-        <RadarPdf scores={scores} />
+        {a.execParagraphs.map((p, i) => (
+          <Text key={i} style={styles.p}>
+            {p}
+          </Text>
+        ))}
 
         <Text style={styles.h2}>Tiga Prioritas Perbaikan</Text>
-        {priorities.map((p, i) => (
-          <View key={p.code} style={styles.priorityRow} wrap={false}>
-            <Text style={styles.priorityNum}>{i + 1}.</Text>
-            <View style={styles.priorityBody}>
-              <Text style={styles.priorityTitle}>
-                {p.label} — skor {fmt(p.score)} ({p.level}), target {p.target}
-              </Text>
-              <Text style={styles.priorityText}>{domainByCode(p.code).questions[0].rec}</Text>
+        <View style={[styles.tableHead, { marginTop: 2 }]}>
+          <Text style={[styles.th, { width: 16 }]}>#</Text>
+          <Text style={[styles.th, { width: 118 }]}>DOMAIN</Text>
+          <Text style={[styles.th, { width: 34 }]}>SKOR</Text>
+          <Text style={[styles.th, { width: 34 }]}>TARGET</Text>
+          <Text style={[styles.th, { width: 34 }]}>GAP</Text>
+          <Text style={[styles.th, { width: 58 }]}>HORIZON</Text>
+          <Text style={[styles.th, { flex: 1 }]}>AKSI UTAMA</Text>
+        </View>
+        {a.priorities.map((p, i) => {
+          const h = horizonFor(p.score, p.target);
+          const domain = domainByCode(p.code);
+          const q = domain.questions.find((x) => (state.answers[x.id] ?? 0) < Math.round(p.target)) ?? domain.questions[0];
+          return (
+            <View key={p.code} style={styles.tableRow} wrap={false}>
+              <Text style={[styles.td, { width: 16, fontFamily: "Helvetica-Bold", color: COPPER }]}>{`0${i + 1}`}</Text>
+              <Text style={[styles.td, { width: 118, fontFamily: "Helvetica-Bold" }]}>{p.label}</Text>
+              <Text style={[styles.td, { width: 34 }]}>{fmt(p.score)}</Text>
+              <Text style={[styles.td, { width: 34 }]}>{p.target}</Text>
+              <Text style={[styles.td, { width: 34, color: a.risk.color }]}>{fmt(p.gap)}</Text>
+              <View style={{ width: 58 }}>
+                <Chip text={h.label} color={h.color} bg={h.bg} />
+              </View>
+              <Text style={{ flex: 1, fontSize: 7, color: MUTED, lineHeight: 1.35 }}>{q.rec}</Text>
+            </View>
+          );
+        })}
+
+        <Text style={styles.small}>
+          Aturan penilaian: skor domain adalah rata-rata 4 praktik pada skala 0-5. Kategori risiko dihitung
+          dari skor total dan jumlah domain di bawah target. Horizon waktu ditetapkan dari besar gap
+          terhadap target: gap 1,5 atau lebih masuk 0-3 bulan, 0,75 sampai di bawah 1,5 masuk 3-6 bulan,
+          di bawah 0,75 masuk 6-12 bulan.
+        </Text>
+
+        <PageFooter org={meta.org} />
+      </Page>
+
+      {/* RADAR + SCORES */}
+      <Page size="A4" style={styles.page}>
+        <SectionHeader eyebrow="BAGIAN 2" title="Profil Maturity" />
+        <Text style={styles.p}>
+          Radar membandingkan skor aktual (current) dengan target per domain. Sumbu radar adalah 10 domain
+          DOE C2M2 v2.0 dengan skala 0-5.
+        </Text>
+
+        <RadarPdf scores={scores} />
+
+        <Text style={styles.h2}>Skor dan Horizon per Domain</Text>
+        <View style={styles.tableHead}>
+          <Text style={[styles.th, { width: 120 }]}>DOMAIN</Text>
+          <Text style={[styles.th, { width: 30 }]}>KODE</Text>
+          <Text style={[styles.th, { width: 34 }]}>SKOR</Text>
+          <Text style={[styles.th, { width: 34 }]}>TARGET</Text>
+          <Text style={[styles.th, { width: 30 }]}>GAP</Text>
+          <Text style={[styles.th, { width: 66 }]}>LEVEL</Text>
+          <Text style={[styles.th, { flex: 1 }]}>HORIZON</Text>
+        </View>
+        {scores.map((s) => {
+          const g = gradeColors(s.score);
+          const h = horizonFor(s.score, s.target);
+          return (
+            <View key={s.code} style={styles.tableRow} wrap={false}>
+              <Text style={[styles.td, { width: 120 }]}>{s.label}</Text>
+              <Text style={[styles.td, { width: 30, color: MUTED }]}>{s.code}</Text>
+              <Text style={[styles.td, { width: 34 }]}>{fmt(s.score)}</Text>
+              <Text style={[styles.td, { width: 34 }]}>{s.target}</Text>
+              <Text style={[styles.td, { width: 30 }]}>{s.gap ? fmt(s.gap) : "-"}</Text>
+              <View style={{ width: 66 }}>
+                <Chip text={s.level} color={g.color} bg={g.bg} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Chip text={h.label} color={h.color} bg={h.bg} />
+              </View>
+            </View>
+          );
+        })}
+
+        <Text style={styles.small}>
+          Horizon pada kolom terakhir mengikuti aturan gap: 1,5 atau lebih berarti 0-3 bulan, 0,75 sampai di
+          bawah 1,5 berarti 3-6 bulan, di bawah 0,75 berarti 6-12 bulan.
+        </Text>
+
+        <PageFooter org={meta.org} />
+      </Page>
+
+      {/* DISTRIBUTION + BARS */}
+      <Page size="A4" style={styles.page}>
+        <SectionHeader eyebrow="BAGIAN 2 (lanjutan)" title="Sebaran dan Posisi Skor" />
+
+        <View style={styles.kpiRow}>
+          <View style={[styles.kpi, { borderTopWidth: 3, borderTopColor: "#B91C1C" }]}>
+            <Text style={styles.kpiLabel}>LEVEL DI BAWAH 2</Text>
+            <Text style={styles.kpiValue}>{a.lowDomains.length}</Text>
+            <Text style={styles.kpiHint}>domain belum memadai</Text>
+          </View>
+          <View style={[styles.kpi, { borderTopWidth: 3, borderTopColor: COPPER }]}>
+            <Text style={styles.kpiLabel}>LEVEL 2 - 3,5</Text>
+            <Text style={styles.kpiValue}>{a.midDomains.length}</Text>
+            <Text style={styles.kpiHint}>domain terdokumentasi atau diterapkan</Text>
+          </View>
+          <View style={[styles.kpiLast, { borderTopWidth: 3, borderTopColor: TEAL }]}>
+            <Text style={styles.kpiLabel}>LEVEL 3,5 KE ATAS</Text>
+            <Text style={styles.kpiValue}>{a.highDomains.length}</Text>
+            <Text style={styles.kpiHint}>domain terukur atau optimizing</Text>
+          </View>
+        </View>
+
+        <Text style={styles.p}>
+          Sebaran level menunjukkan bentuk program hari ini: {a.lowDomains.length} domain belum memadai,{" "}
+          {a.midDomains.length} domain berada di tahap terdokumentasi sampai diterapkan, dan{" "}
+          {a.highDomains.length} domain sudah terukur. {a.band.condition} {a.band.focus}
+        </Text>
+
+        <Text style={styles.h2}>Posisi Skor terhadap Target</Text>
+        <ScoreBars scores={scores} />
+        <Text style={styles.small}>
+          Panjang bar adalah skor domain pada skala 0-5, warna mengikuti grade maturity. Target default 3
+          (Defined) dan dapat diubah penilai sebelum laporan diunduh.
+        </Text>
+
+        <PageFooter org={meta.org} />
+      </Page>
+
+      {/* ABOUT OT */}
+      <Page size="A4" style={styles.page} wrap>
+        <SectionHeader eyebrow="BAGIAN 3" title="Tentang OT" />
+        <Text style={styles.p}>{OT_KNOWLEDGE.intro}</Text>
+
+        <Text style={styles.h2}>Perbedaan IT dan OT</Text>
+        <View style={styles.tableHead}>
+          <Text style={[styles.th, { width: 92 }]}>ASPEK</Text>
+          <Text style={[styles.th, { flex: 1, paddingRight: 8 }]}>OT / ICS</Text>
+          <Text style={[styles.th, { flex: 1 }]}>IT</Text>
+        </View>
+        {OT_KNOWLEDGE.comparison.map(([aspek, ot, it]) => (
+          <View key={aspek} style={styles.tableRow} wrap={false}>
+            <Text style={[styles.td, { width: 92, fontFamily: "Helvetica-Bold" }]}>{aspek}</Text>
+            <Text style={[styles.td, { flex: 1, paddingRight: 8, fontSize: 7.4 }]}>{ot}</Text>
+            <Text style={[styles.td, { flex: 1, fontSize: 7.4 }]}>{it}</Text>
+          </View>
+        ))}
+
+        <Text style={styles.h2}>Sembilan Kelemahan Umum ICS dan Pemetaannya</Text>
+        {OT_KNOWLEDGE.weaknesses.map(([name, desc], i) => (
+          <View key={name} style={styles.weaknessRow} wrap={false}>
+            <Text style={styles.weaknessNum}>{`${i + 1}.`}</Text>
+            <View style={styles.weaknessBody}>
+              <Text style={styles.weaknessName}>{name}</Text>
+              <Text style={styles.weaknessText}>{desc}</Text>
             </View>
           </View>
         ))}
 
-        <Text
-          style={styles.footer}
-          fixed
-          render={({ pageNumber }) => `OT Maturity Assessment · Halaman ${pageNumber}`}
-        />
+        <Text style={styles.h2}>Mengapa Ini Penting</Text>
+        <Text style={styles.p}>{OT_KNOWLEDGE.why}</Text>
+
+        <PageFooter org={meta.org} />
       </Page>
 
-      {/* Score table */}
-      <Page size="A4" style={styles.page}>
-        <SectionTitle>Skor per Domain</SectionTitle>
-        <Text style={styles.p}>
-          Skor domain = rata-rata nilai 4 praktik pada domain tersebut. Gap = target dikurangi
-          skor, hanya ditampilkan bila positif.
-        </Text>
-        <View style={{ marginTop: 8 }}>
-          <ScoreTable scores={scores} />
-        </View>
-
-        <Text style={styles.h2}>Skala Maturity</Text>
-        {LEVELS.map((l) => (
-          <View key={l.value} style={{ flexDirection: "row", marginBottom: 3 }}>
-            <Text style={{ width: 16, fontSize: 8.5, fontFamily: "Helvetica-Bold", color: NAVY }}>
-              {l.value}
-            </Text>
-            <Text style={{ width: 70, fontSize: 8.5, fontFamily: "Helvetica-Bold" }}>{l.name}</Text>
-            <Text style={{ flex: 1, fontSize: 8.5, color: MUTED }}>{l.hint}</Text>
-          </View>
-        ))}
-
-        <Text
-          style={styles.footer}
-          fixed
-          render={({ pageNumber }) => `OT Maturity Assessment · Halaman ${pageNumber}`}
-        />
-      </Page>
-
-      {/* Domain details */}
+      {/* ANALYSIS PER DOMAIN */}
       <Page size="A4" style={styles.page} wrap>
-        <SectionTitle>Detail per Domain</SectionTitle>
+        <SectionHeader eyebrow="BAGIAN 4" title="Hasil Analisis per Domain" />
         <Text style={styles.p}>
-          Temuan berisi praktik yang belum mencapai target, disertai rekomendasi per praktik.
+          Setiap domain ditinjau dari tingkat maturity, gap terhadap target, praktik yang belum memenuhi
+          target, dan rekomendasi tindakan. Warna garis kiri mengikuti grade maturity domain.
         </Text>
 
         {scores.map((s) => {
           const domain = domainByCode(s.code);
+          const g = gradeColors(s.score);
+          const h = horizonFor(s.score, s.target);
           const gaps = domain.questions.filter((q) => (state.answers[q.id] ?? 0) < s.target);
           return (
-            <View key={s.code} style={styles.domainBlock} wrap={false}>
+            <View key={s.code} style={[styles.domainCard, { borderLeftWidth: 3, borderLeftColor: g.color }]} wrap={false}>
               <View style={styles.domainHead}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.domainName}>
-                    {s.label} <Text style={{ fontFamily: "Helvetica", color: MUTED, fontSize: 9 }}>({s.code})</Text>
+                    {s.label}{" "}
+                    <Text style={{ fontFamily: "Helvetica", color: MUTED, fontSize: 8 }}>({s.code})</Text>
                   </Text>
                   <Text style={styles.domainMeta}>
                     {s.c2m2} · rujukan {s.fr}
                   </Text>
                 </View>
-                <View>
-                  <Text style={styles.domainBadge}>
-                    {fmt(s.score)} / 5 · {s.level}
-                  </Text>
-                  <Text style={styles.badgeHint}>target {s.target}</Text>
+                <View style={{ alignItems: "flex-end" }}>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: INK, marginRight: 6 }}>
+                      {fmt(s.score)} / 5
+                    </Text>
+                    <Chip text={s.level} color={g.color} bg={g.bg} />
+                  </View>
+                  <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
+                    <Text style={{ fontSize: 6.8, color: MUTED, marginRight: 4 }}>target {s.target} ·</Text>
+                    <Chip text={h.label} color={h.color} bg={h.bg} />
+                  </View>
                 </View>
               </View>
 
+              <Text style={[styles.finding, { color: "#52525B" }]}>
+                {domainComment(s.score)} {s.gap > 0 ? `Gap terhadap target ${fmt(s.gap)}.` : "Sudah mencapai target."}
+              </Text>
+
               <Text style={styles.labelSmall}>TEMUAN</Text>
               {gaps.length === 0 ? (
-                <Text style={styles.finding}>
-                  Semua praktik sudah mencapai atau melampaui target.
-                </Text>
+                <Text style={styles.finding}>Semua praktik sudah mencapai atau melampaui target.</Text>
               ) : (
                 gaps.map((q) => (
                   <Text key={q.id} style={styles.finding}>
@@ -465,89 +569,139 @@ export default function ReportDocument({ state }: Props) {
           );
         })}
 
-        <Text
-          style={styles.footer}
-          fixed
-          render={({ pageNumber }) => `OT Maturity Assessment · Halaman ${pageNumber}`}
-        />
+        <PageFooter org={meta.org} />
       </Page>
 
-      {/* Methodology */}
+      {/* CONCLUSION + ROADMAP */}
+      <Page size="A4" style={styles.page} wrap>
+        <SectionHeader eyebrow="BAGIAN 5" title="Kesimpulan dan Roadmap" />
+
+        <View style={[styles.verdict, { backgroundColor: a.risk.bg, borderLeftColor: a.risk.color }]}>
+          <Text style={[styles.verdictLabel, { color: a.risk.color }]}>KESIMPULAN</Text>
+          <Text style={styles.verdictTitle}>
+            Level {levelName(overall)} dengan kategori risiko {a.risk.label}
+          </Text>
+        </View>
+
+        {a.conclusionParagraphs.map((p, i) => (
+          <Text key={i} style={styles.p}>
+            {p}
+          </Text>
+        ))}
+
+        <Text style={styles.h2}>Roadmap Perbaikan Berdasarkan Gap</Text>
+        <View style={styles.tableHead}>
+          <Text style={[styles.th, { width: 122 }]}>DOMAIN</Text>
+          <Text style={[styles.th, { width: 28 }]}>SKOR</Text>
+          <Text style={[styles.th, { width: 30 }]}>TARGET</Text>
+          <Text style={[styles.th, { width: 56 }]}>HORIZON</Text>
+          <Text style={[styles.th, { flex: 1 }]}>AKSI UTAMA</Text>
+        </View>
+        {a.roadmap.map(({ domain: s, horizon, action }) => (
+          <View key={s.code} style={styles.tableRow} wrap={false}>
+            <Text style={[styles.td, { width: 122, fontFamily: "Helvetica-Bold", fontSize: 7.4 }]}>{s.label}</Text>
+            <Text style={[styles.td, { width: 28 }]}>{fmt(s.score)}</Text>
+            <Text style={[styles.td, { width: 30 }]}>{s.target}</Text>
+            <View style={{ width: 56 }}>
+              <Chip text={horizon.label} color={horizon.color} bg={horizon.bg} />
+            </View>
+            <Text style={{ flex: 1, fontSize: 7, color: "#52525B", lineHeight: 1.35 }}>{action}</Text>
+          </View>
+        ))}
+
+        <Text style={styles.h2}>Langkah Berikutnya</Text>
+        {[
+          "Tetapkan pemilik tindak lanjut untuk tiap domain pada roadmap dan sepakati tenggat per horizon.",
+          "Masukkan hasil penilaian ke dalam risk register OT agar selaras dengan proses manajemen risiko korporat.",
+          "Jalankan evaluasi ulang dengan kuesioner yang sama dalam 6 bulan, lalu bandingkan delta skor per domain.",
+        ].map((t, i) => (
+          <Text key={i} style={styles.finding}>
+            {`\u2022  ${t}`}
+          </Text>
+        ))}
+
+        <PageFooter org={meta.org} />
+      </Page>
+
+      {/* METHODOLOGY */}
       <Page size="A4" style={styles.page}>
-        <SectionTitle>Metodologi dan Pemetaan Standar</SectionTitle>
+        <SectionHeader eyebrow="LAMPIRAN A" title="Metodologi dan Pemetaan Standar" />
         <Text style={styles.p}>
-          Struktur penilaian mengikuti 10 domain DOE C2M2 v2.0. Setiap domain dinilai melalui 4
-          praktik dengan skala 0-5 yang menggabungkan maturity indicator level (MIL 0-3) C2M2 dan
-          maturity level (ML 1-5) IEC 62443.
+          Struktur penilaian mengikuti 10 domain DOE C2M2 v2.0. Setiap domain dinilai melalui 4 praktik
+          dengan skala 0-5 yang menggabungkan maturity indicator level (MIL 0-3) C2M2 dan maturity level
+          (ML 1-5) IEC 62443.
         </Text>
 
-        <View style={{ marginTop: 8 }}>
+        <View style={{ marginTop: 4 }}>
           <View style={styles.tableHead} fixed>
-            <Text style={[styles.th, { flex: 1.1, paddingHorizontal: 4 }]}>Domain</Text>
-            <Text style={[styles.th, { flex: 1.4, paddingHorizontal: 4 }]}>Domain C2M2 v2.0</Text>
-            <Text style={[styles.th, { flex: 1, paddingHorizontal: 4 }]}>Rujukan IEC 62443</Text>
+            <Text style={[styles.th, { flex: 1.1, paddingHorizontal: 3 }]}>DOMAIN</Text>
+            <Text style={[styles.th, { flex: 1.5, paddingHorizontal: 3 }]}>DOMAIN C2M2 v2.0</Text>
+            <Text style={[styles.th, { flex: 1, paddingHorizontal: 3 }]}>RUJUKAN IEC 62443</Text>
           </View>
           {DOMAINS.map((d) => (
             <View key={d.code} style={styles.tableRow} wrap={false}>
-              <Text style={[styles.td, { flex: 1.1, paddingHorizontal: 4, fontSize: 8 }]}>
+              <Text style={[styles.td, { flex: 1.1, paddingHorizontal: 3, fontSize: 7.4 }]}>
                 {d.label} ({d.code})
               </Text>
-              <Text style={[styles.td, { flex: 1.4, paddingHorizontal: 4, fontSize: 8 }]}>
-                {d.c2m2}
-              </Text>
-              <Text style={[styles.td, { flex: 1, paddingHorizontal: 4, fontSize: 8 }]}>{d.fr}</Text>
+              <Text style={[styles.td, { flex: 1.5, paddingHorizontal: 3, fontSize: 7.4 }]}>{d.c2m2}</Text>
+              <Text style={[styles.td, { flex: 1, paddingHorizontal: 3, fontSize: 7.4 }]}>{d.fr}</Text>
             </View>
           ))}
         </View>
 
+        <Text style={styles.h2}>Aturan Penilaian</Text>
+        {[
+          "Skor praktik 0-5, skor domain adalah rata-rata 4 praktik, skor total adalah rata-rata 10 domain dengan bobot sama.",
+          "Level maturity domain mengikuti ambang: di bawah 0,5 Belum ada, di bawah 1,5 Initial, di bawah 2,5 Managed, di bawah 3,5 Defined, di bawah 4,5 Measured, selebihnya Optimizing.",
+          "Kategori risiko: Tinggi bila skor total di bawah 2 atau 7 domain atau lebih di bawah target, Sedang bila skor total di bawah 3,5 atau 4 domain atau lebih di bawah target, Rendah untuk kondisi lainnya.",
+          "Horizon perbaikan ditetapkan dari gap terhadap target: 1,5 atau lebih masuk 0-3 bulan, 0,75 sampai di bawah 1,5 masuk 3-6 bulan, di bawah 0,75 masuk 6-12 bulan.",
+          "Quick win adalah domain dengan gap positif 0,75 atau kurang dan dapat ditutup dalam satu kuartal.",
+        ].map((t, i) => (
+          <Text key={i} style={styles.finding}>
+            {`\u2022  ${t}`}
+          </Text>
+        ))}
+
         <Text style={styles.h2}>Keterbatasan</Text>
         <Text style={styles.small}>
-          • C2M2 maturity indicator level bersifat all-or-nothing per level, bukan rata-rata.
-          Skor pada laporan ini adalah heuristik untuk menentukan prioritas, bukan hasil asesmen
-          sertifikasi C2M2.{"\n"}
+          • C2M2 maturity indicator level bersifat all-or-nothing per level, bukan rata-rata. Skor pada
+          laporan ini adalah heuristik untuk menentukan prioritas, bukan hasil asesmen sertifikasi C2M2.{"\n"}
           • Laporan ini tidak menghitung security level IEC 62443-3-3 (SL-T, SL-C, SL-A) dan tidak
           menggantikan asesmen kepatuhan.{"\n"}
-          • Seluruh jawaban berasal dari self-assessment dan belum diverifikasi terhadap bukti
-          di lapangan, log, atau dokumen pendukung.{"\n"}
-          • Referensi: DOE C2M2 v2.0; IEC 62443-2-1, 62443-3-2, 62443-3-3, 62443-2-4; NIST SP
-          800-82 R3 (Guide to Operational Technology Security).
+          • Seluruh jawaban berasal dari self-assessment dan belum diverifikasi terhadap bukti di lapangan,
+          log, atau dokumen pendukung.{"\n"}
+          • Referensi: DOE C2M2 v2.0; IEC 62443-2-1, 62443-3-2, 62443-3-3, 62443-2-4; NIST SP 800-82 R3.
         </Text>
 
-        <Text
-          style={styles.footer}
-          fixed
-          render={({ pageNumber }) => `OT Maturity Assessment · Halaman ${pageNumber}`}
-        />
+        <PageFooter org={meta.org} />
       </Page>
 
-      {/* Appendix */}
+      {/* APPENDIX */}
       <Page size="A4" style={styles.page} wrap>
-        <SectionTitle>Lampiran: Jawaban Lengkap</SectionTitle>
+        <SectionHeader eyebrow="LAMPIRAN B" title="Jawaban Lengkap" />
         {DOMAINS.map((d) => (
-          <View key={d.code} style={{ marginBottom: 10 }}>
-            <Text style={{ fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY, marginBottom: 4 }}>
+          <View key={d.code} style={{ marginBottom: 9 }}>
+            <Text style={{ fontSize: 8.4, fontFamily: "Helvetica-Bold", color: TEAL, marginBottom: 3 }}>
               {d.label} ({d.code})
             </Text>
-            {d.questions.map((q) => (
-              <View key={q.id} style={{ flexDirection: "row", marginBottom: 3 }} wrap={false}>
-                <Text style={{ width: 40, fontSize: 7.5, color: MUTED }}>{q.id}</Text>
-                <Text style={{ flex: 1, fontSize: 8, lineHeight: 1.35 }}>{q.text}</Text>
-                <Text style={{ width: 26, fontSize: 8, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
-                  {state.answers[q.id] ?? 0}
-                </Text>
-                <Text style={{ width: 70, fontSize: 7.5, textAlign: "right", color: MUTED }}>
-                  {LEVELS[state.answers[q.id] ?? 0]?.name ?? ""}
-                </Text>
-              </View>
-            ))}
+            {d.questions.map((q) => {
+              const v = state.answers[q.id] ?? 0;
+              const g = gradeColors(v);
+              return (
+                <View key={q.id} style={{ flexDirection: "row", marginBottom: 2.5, alignItems: "flex-start" }} wrap={false}>
+                  <Text style={{ width: 38, fontSize: 7, color: MUTED }}>{q.id}</Text>
+                  <Text style={{ flex: 1, fontSize: 7.6, lineHeight: 1.35 }}>{q.text}</Text>
+                  <Text style={{ width: 16, fontSize: 7.6, textAlign: "right", fontFamily: "Helvetica-Bold", color: g.color }}>
+                    {v}
+                  </Text>
+                  <Text style={{ width: 62, fontSize: 7, textAlign: "right", color: MUTED }}>{g.name}</Text>
+                </View>
+              );
+            })}
           </View>
         ))}
 
-        <Text
-          style={styles.footer}
-          fixed
-          render={({ pageNumber }) => `OT Maturity Assessment · Halaman ${pageNumber}`}
-        />
+        <PageFooter org={meta.org} />
       </Page>
     </Document>
   );

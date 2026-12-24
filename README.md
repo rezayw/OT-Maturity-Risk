@@ -32,7 +32,8 @@ npm run build && npm run start
 - `lib/radar.ts` — geometri radar (dipakai versi web dan PDF)
 - `lib/store.ts` — riwayat penilaian di localStorage (`otm-history-v1`)
 - `lib/theme.ts` — palet warna dan grading maturity 6 tingkat
-- `lib/report/ReportDocument.tsx` — layout laporan PDF
+- `lib/report/rules.ts` — rule base laporan: band verdict, kategori risiko, horizon gap, komentar domain, quick win, roadmap, materi Tentang OT
+- `lib/report/ReportDocument.tsx` — layout laporan PDF (13 halaman: sampul, ringkasan eksekutif, radar, sebaran, tentang OT, analisis domain, kesimpulan, metodologi, lampiran)
 
 ## Catatan metodologi
 
