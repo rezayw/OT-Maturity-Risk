@@ -3,14 +3,23 @@ import { DOMAINS, LEVELS, type Domain } from "./domains";
 export type Answers = Record<string, number>;
 export type Targets = Record<string, number>;
 
+export type AssessmentMeta = {
+  org: string;
+  asset: string;
+  assessor: string;
+  date: string;
+  sector?: string;
+  employees?: string;
+  sites?: string;
+  role?: string;
+  email?: string;
+  consent?: boolean;
+  consentAt?: string;
+};
+
 export type AssessmentPayload = {
   id?: string;
-  meta: {
-    org: string;
-    asset: string;
-    assessor: string;
-    date: string;
-  };
+  meta: AssessmentMeta;
   answers: Answers;
   targets: Targets;
 };

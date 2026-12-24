@@ -13,7 +13,19 @@ export function todayISO(): string {
 
 export function emptyState(): AssessmentPayload {
   return {
-    meta: { org: "", asset: "", assessor: "", date: todayISO() },
+    meta: {
+      org: "",
+      asset: "",
+      assessor: "",
+      date: todayISO(),
+      sector: "",
+      employees: "",
+      sites: "",
+      role: "",
+      email: "",
+      consent: false,
+      consentAt: "",
+    },
     answers: {},
     targets: defaultTargets(),
   };

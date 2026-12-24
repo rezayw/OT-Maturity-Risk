@@ -22,8 +22,9 @@ npm run build && npm run start
 ## Struktur
 
 - `app/page.tsx` — landing
+- `app/start/page.tsx` + `components/StartClient.tsx` — kuesioner singkat (identitas, sektor, jumlah karyawan, jumlah site, peran, email) + persetujuan pemrosesan data sebelum masuk penilaian
 - `app/dashboard/page.tsx` + `components/DashboardClient.tsx` — tracking: riwayat penilaian, radar terpilih, tren skor per aset, maturity per domain
-- `app/assessment/page.tsx` + `components/AssessmentClient.tsx` — kuesioner (state di localStorage; `?new=1` memulai penilaian baru)
+- `app/assessment/page.tsx` + `components/AssessmentClient.tsx` — kuesioner 10 domain; mengarahkan ke `/start` bila identitas atau persetujuan belum diisi
 - `app/result/page.tsx` + `components/ResultClient.tsx` — hasil, radar web, unduh PDF; `?id=` membuka record dari riwayat
 - `app/api/report/route.tsx` — render PDF via `@react-pdf/renderer`
 - `lib/domains.ts` — 10 domain, 40 pertanyaan, rekomendasi per pertanyaan

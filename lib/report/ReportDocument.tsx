@@ -238,8 +238,36 @@ export default function ReportDocument({ state }: Props) {
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaKey}>PENILAI</Text>
-            <Text style={styles.metaVal}>{meta.assessor || "-"}</Text>
+            <Text style={styles.metaVal}>
+              {meta.assessor || "-"}
+              {meta.role ? ` · ${meta.role}` : ""}
+            </Text>
           </View>
+          {meta.email ? (
+            <View style={styles.metaRow}>
+              <Text style={styles.metaKey}>EMAIL</Text>
+              <Text style={styles.metaVal}>{meta.email}</Text>
+            </View>
+          ) : null}
+          {meta.sector ? (
+            <View style={styles.metaRow}>
+              <Text style={styles.metaKey}>SEKTOR INDUSTRI</Text>
+              <Text style={styles.metaVal}>{meta.sector}</Text>
+            </View>
+          ) : null}
+          {meta.employees || meta.sites ? (
+            <View style={styles.metaRow}>
+              <Text style={styles.metaKey}>PROFIL ORGANISASI</Text>
+              <Text style={styles.metaVal}>
+                {[
+                  meta.employees ? `${meta.employees} karyawan` : "",
+                  meta.sites ? `${meta.sites}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.metaRow}>
             <Text style={styles.metaKey}>TANGGAL</Text>
             <Text style={styles.metaVal}>{meta.date}</Text>
@@ -253,6 +281,14 @@ export default function ReportDocument({ state }: Props) {
           <View style={styles.metaRow}>
             <Text style={styles.metaKey}>METODE</Text>
             <Text style={styles.metaVal}>Self-assessment, kuesioner 40 butir</Text>
+          </View>
+          <View style={styles.metaRow}>
+            <Text style={styles.metaKey}>PERSETUJUAN DATA</Text>
+            <Text style={styles.metaVal}>
+              {meta.consent
+                ? `Disetujui penilai${meta.consentAt ? ` pada ${meta.consentAt.slice(0, 10)}` : ""}`
+                : "-"}
+            </Text>
           </View>
         </View>
 

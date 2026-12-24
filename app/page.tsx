@@ -43,7 +43,7 @@ export default function Home() {
               Dashboard
             </Link>
             <Link
-              href="/assessment?new=1"
+              href="/start?new=1"
               className="rounded-md bg-[#0F5257] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#0B4145]"
             >
               Mulai penilaian
@@ -67,7 +67,7 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link
-              href="/assessment?new=1"
+              href="/start?new=1"
               className="rounded-md bg-[#0F5257] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#0B4145]"
             >
               Mulai penilaian
@@ -79,6 +79,10 @@ export default function Home() {
               Lihat apa yang dinilai
             </a>
           </div>
+          <p className="mt-4 max-w-md text-[12px] leading-relaxed text-[#71717A]">
+            Dimulai dengan kuesioner singkat (nama perusahaan, sektor, jumlah karyawan, jumlah
+            site) dan persetujuan pemrosesan data sebelum masuk ke penilaian.
+          </p>
           <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-[#E7E5E4] pt-6">
             <div>
               <dt className="text-[11px] uppercase tracking-wider text-[#71717A]">Domain</dt>

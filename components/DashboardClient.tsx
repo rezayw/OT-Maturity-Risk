@@ -61,7 +61,7 @@ export default function DashboardClient() {
   const sidebar = (
     <nav>
       <Link
-        href="/assessment?new=1"
+        href="/start?new=1"
         className="mb-5 flex w-full items-center justify-center rounded-md bg-[#0F5257] px-3 py-2 text-[13px] font-medium text-white transition hover:bg-[#0B4145]"
       >
         Penilaian baru
@@ -118,7 +118,7 @@ export default function DashboardClient() {
 
   const topRight = (
     <Link
-      href="/assessment?new=1"
+      href="/start?new=1"
       className="rounded-md border border-[#E7E5E4] bg-white px-3.5 py-1.5 text-[12px] text-[#52525B] transition hover:border-[#A8A29E]"
     >
       Penilaian baru
@@ -151,7 +151,7 @@ export default function DashboardClient() {
             tren antar waktu akan muncul di halaman ini.
           </p>
           <Link
-            href="/assessment?new=1"
+            href="/start?new=1"
             className="mt-6 inline-block rounded-md bg-[#0F5257] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B4145]"
           >
             Mulai penilaian
@@ -254,7 +254,7 @@ export default function DashboardClient() {
                       Buka hasil
                     </Link>
                     <Link
-                      href="/assessment?new=1"
+                      href="/start?new=1"
                       className="block rounded-md border border-[#E7E5E4] px-3 py-2 text-center text-[#52525B] hover:border-[#A8A29E]"
                     >
                       Penilaian baru

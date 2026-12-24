@@ -184,13 +184,24 @@ export default function ResultClient() {
             {state.meta.asset || "Aset OT"}
           </h1>
           <p className="mt-1 text-xs text-[#71717A]">
-            Penilai {state.meta.assessor || "-"} · {state.meta.date} ·{" "}
+            Penilai {state.meta.assessor || "-"}
+            {state.meta.role ? ` (${state.meta.role})` : ""} · {state.meta.date} ·{" "}
             <Link
               href="/dashboard"
               className="text-[#0F5257] underline decoration-[#C7DADB] underline-offset-2"
             >
               tersimpan di dashboard
             </Link>
+          </p>
+          <p className="mt-1 text-[11px] text-[#71717A]">
+            {[
+              state.meta.sector,
+              state.meta.employees ? `${state.meta.employees} karyawan` : "",
+              state.meta.sites,
+              state.meta.email,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
       </div>
