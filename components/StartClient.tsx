@@ -19,8 +19,8 @@ const SECTORS = [
   "Lainnya",
 ];
 
-const EMPLOYEES = ["< 100", "100 - 500", "501 - 1.000", "1.001 - 5.000", "> 5.000"];
-const SITES = ["1 site", "2 - 5 site", "6 - 10 site", "> 10 site"];
+const EMPLOYEES = ["di bawah 100", "100 sampai 500", "501 sampai 1.000", "1.001 sampai 5.000", "di atas 5.000"];
+const SITES = ["1 site", "2 sampai 5 site", "6 sampai 10 site", "di atas 10 site"];
 const ROLES = [
   "OT / Control Engineer",
   "OT Security",
@@ -142,7 +142,7 @@ export default function StartClient() {
         <form onSubmit={submit} className="rounded-xl border border-[#E7E5E4] bg-white">
           <div className="border-b border-[#F1F0EE] px-6 py-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
-              Sebelum mulai · langkah 1 dari 3
+              Sebelum mulai | langkah 1 dari 3
             </p>
             <h1 className="mt-1.5 text-lg font-semibold">Kuesioner singkat</h1>
             <p className="mt-1 text-[13px] text-[#71717A]">

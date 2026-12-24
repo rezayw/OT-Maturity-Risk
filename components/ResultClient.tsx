@@ -185,7 +185,7 @@ export default function ResultClient() {
           </h1>
           <p className="mt-1 text-xs text-[#71717A]">
             Penilai {state.meta.assessor || "-"}
-            {state.meta.role ? ` (${state.meta.role})` : ""} · {state.meta.date} ·{" "}
+            {state.meta.role ? ` (${state.meta.role})` : ""} | {state.meta.date} |{" "}
             <Link
               href="/dashboard"
               className="text-[#0F5257] underline decoration-[#C7DADB] underline-offset-2"
@@ -201,7 +201,7 @@ export default function ResultClient() {
               state.meta.email,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join(" | ")}
           </p>
         </div>
       </div>
@@ -226,7 +226,7 @@ export default function ResultClient() {
           </p>
           <p className="mt-1.5 text-[15px] font-medium">{strong.label}</p>
           <p className="mt-1 text-xs text-[#71717A]">
-            {fmt(strong.score)} · {strong.level}
+            {fmt(strong.score)} | {strong.level}
           </p>
         </div>
 
@@ -236,7 +236,7 @@ export default function ResultClient() {
           </p>
           <p className="mt-1.5 text-[15px] font-medium">{weak.label}</p>
           <p className="mt-1 text-xs text-[#71717A]">
-            {fmt(weak.score)} · {weak.level}
+            {fmt(weak.score)} | {weak.level}
           </p>
         </div>
       </div>

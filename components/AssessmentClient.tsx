@@ -167,7 +167,7 @@ export default function AssessmentClient() {
           </div>
           <h1 className="mt-1.5 text-lg font-semibold">{domain.label}</h1>
           <p className="mt-1 text-[11px] text-[#71717A]">
-            {domain.c2m2} · rujukan {domain.fr}
+            {domain.c2m2} | rujukan {domain.fr}
           </p>
         </div>
 

@@ -102,7 +102,7 @@ export const DOMAINS: Domain[] = [
       {
         id: "CA2",
         text: "Segmentasi zone/conduit sesuai IEC 62443-3-2 diterapkan, termasuk DMZ antara IT dan OT.",
-        rec: "Tentukan zone dan conduit berdasarkan IEC 62443-3-2, pindahkan akses IT-OT lewat DMZ, dan buktikan dengan aturan firewall.",
+        rec: "Tentukan zone dan conduit berdasarkan IEC 62443-3-2, pindahkan akses dari IT ke OT lewat DMZ, dan buktikan dengan aturan firewall.",
       },
       {
         id: "CA3",
@@ -111,7 +111,7 @@ export const DOMAINS: Domain[] = [
       },
       {
         id: "CA4",
-        text: "Koneksi eksternal dan remote access (VPN, cellular modem, jalur vendor) dirancang, di-approve, dan diawasi.",
+        text: "Koneksi eksternal dan remote access (VPN, cellular modem, jalur vendor) dirancang, disetujui, dan diawasi.",
         rec: "Inventarisasi semua jalur remote access, terapkan whitelist dan approval, serta pantau setiap sesinya.",
       },
     ],
@@ -155,12 +155,12 @@ export const DOMAINS: Domain[] = [
       {
         id: "IAM1",
         text: "Akses ke sistem OT mengikuti prinsip least privilege dan direview berkala.",
-        rec: "Review hak akses per peran, cabut akses berlebih, dan pisahkan peran operator-maintenance-admin di HMI/DCS.",
+        rec: "Review hak akses per peran, cabut akses berlebih, dan pisahkan peran operator, maintenance, dan admin di HMI/DCS.",
       },
       {
         id: "IAM2",
         text: "MFA diterapkan untuk remote access dan akses HMI/EWS yang kritis.",
-        rec: "Terapkan MFA di jalur remote dan jumphost; bila perangkat belum mendukung MFA, gunakan kontrol kompensasi seperti bastion dan session control.",
+        rec: "Terapkan MFA di jalur remote dan jumphost. Bila perangkat belum mendukung MFA, gunakan kontrol kompensasi seperti bastion dan session control.",
       },
       {
         id: "IAM3",
@@ -189,12 +189,12 @@ export const DOMAINS: Domain[] = [
       {
         id: "TVM2",
         text: "Patch management memiliki prosedur resmi, jadwal, dan compensating control bila patch tidak dapat segera dipasang.",
-        rec: "Susun prosedur patch OT dengan uji di lab dan jadwal window; dokumentasikan compensating control seperti segmentasi dan deteksi untuk patch yang tertunda.",
+        rec: "Susun prosedur patch OT dengan uji di lab dan jadwal window. Dokumentasikan compensating control seperti segmentasi dan deteksi untuk patch yang tertunda.",
       },
       {
         id: "TVM3",
         text: "Threat intelligence dan triase CVE/KEV dipakai untuk menentukan prioritas kerentanan OT.",
-        rec: "Gunakan advisory ICS-CERT/CISA KEV dan threat intelligence untuk memprioritaskan; jangan hanya bergantung pada skor CVSS.",
+        rec: "Gunakan advisory ICS-CERT/CISA KEV dan threat intelligence untuk memprioritaskan, jangan hanya bergantung pada skor CVSS.",
       },
       {
         id: "TVM4",
@@ -247,7 +247,7 @@ export const DOMAINS: Domain[] = [
       {
         id: "EIR2",
         text: "IR plan diuji melalui tabletop exercise atau simulasi secara berkala.",
-        rec: "Jalankan tabletop exercise tahunan yang melibatkan operator, OT engineer, IT, dan manajemen; catat perbaikan ke dalam plan.",
+        rec: "Jalankan tabletop exercise tahunan yang melibatkan operator, OT engineer, IT, dan manajemen. Catat perbaikan ke dalam plan.",
       },
       {
         id: "EIR3",

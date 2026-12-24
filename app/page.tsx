@@ -192,7 +192,7 @@ export default function Home() {
                 <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
                 <div>
                   <p className="text-xs font-medium">
-                    <span className="font-mono text-[#71717A]">{g.value}</span> · {g.name}
+                    <span className="font-mono text-[#71717A]">{g.value}</span> | {g.name}
                   </p>
                   <p className="text-[11px] text-[#71717A]">{g.hint}</p>
                 </div>
@@ -250,7 +250,7 @@ export default function Home() {
       <footer className="border-t border-[#E7E5E4] bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
           <span>OT Maturity Assessment</span>
-          <span>DOE C2M2 v2.0 · IEC 62443-2-1, 3-2, 3-3, 2-4 · NIST SP 800-82 R3</span>
+          <span>DOE C2M2 v2.0 | IEC 62443-2-1, 3-2, 3-3, 2-4 | NIST SP 800-82 R3</span>
         </div>
       </footer>
     </div>

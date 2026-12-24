@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
     },
   },
   serverExternalPackages: ["@react-pdf/renderer"],
+  outputFileTracingIncludes: {
+    "/api/report": ["./assets/fonts/**"],
+  },
 };
 
 export default nextConfig;

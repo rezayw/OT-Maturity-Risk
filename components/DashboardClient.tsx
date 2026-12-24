@@ -97,7 +97,7 @@ export default function DashboardClient() {
                     </span>
                   </span>
                   <span className="mt-0.5 block text-[11px] text-[#A8A29E]">
-                    {r.meta.org} · {formatDate(r.createdAt)}
+                    {r.meta.org} | {formatDate(r.createdAt)}
                   </span>
                 </button>
               </li>
@@ -271,7 +271,7 @@ export default function DashboardClient() {
                 <div>
                   <p className="text-sm font-semibold">Tren skor total</p>
                   <p className="mt-0.5 text-[11px] text-[#71717A]">
-                    {selected.meta.asset || selected.meta.org} · {assetHistory.length} penilaian
+                    {selected.meta.asset || selected.meta.org} | {assetHistory.length} penilaian
                   </p>
                 </div>
                 <p className="text-[11px] text-[#71717A]">skor total 0-5 per periode</p>

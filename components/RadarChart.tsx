@@ -42,7 +42,7 @@ export default function RadarChart({ data }: { data: Series[] }) {
               {d.short}
             </text>
             <text x={p.x} y={y1 + 13} fontSize={11} fill="#71717A" textAnchor={p.anchor}>
-              {d.code} · {d.score.toFixed(2)}
+              {d.code} {d.score.toFixed(2)}
             </text>
           </g>
         );

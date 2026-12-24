@@ -19,7 +19,7 @@ const BANDS: Band[] = [
     implication:
       "Pada kondisi ini paparan risiko berada di titik tertinggi. Gangguan operasi, perubahan proses tanpa otorisasi, dan akses tidak sah ke perangkat lapangan sangat mungkin terjadi tanpa terdeteksi.",
     focus:
-      "Fokus 6-12 bulan pertama adalah membentuk dasar: inventaris aset OT, pemilik program, kebijakan minimum, dan pemetaan jaringan.",
+      "Fokus 6 sampai 12 bulan pertama adalah membentuk dasar: inventaris aset OT, pemilik program, kebijakan minimum, dan pemetaan jaringan.",
   },
   {
     index: 1,
@@ -29,7 +29,7 @@ const BANDS: Band[] = [
     implication:
       "Konsistensi belum dapat dibuktikan. Pengetahuan berpindah hanya lewat orang, sehingga perilaku keamanan berubah ketika personel berganti atau saat terjadi tekanan operasi.",
     focus:
-      "Fokus 6-12 bulan adalah mendokumentasikan praktik yang sudah berjalan, menetapkan pemilik per domain, dan menutup celah dengan selisih terbesar terhadap target.",
+      "Fokus 6 sampai 12 bulan adalah mendokumentasikan praktik yang sudah berjalan, menetapkan pemilik per domain, dan menutup celah dengan selisih terbesar terhadap target.",
   },
   {
     index: 2,
@@ -39,7 +39,7 @@ const BANDS: Band[] = [
     implication:
       "Celah pada level ini umumnya muncul dari konfigurasi yang berbeda antar aset, patch yang tertunda, dan visibilitas terbatas terhadap aktivitas jaringan OT.",
     focus:
-      "Fokus 6-12 bulan adalah menyeragamkan baseline konfigurasi, menutup domain dengan gap terbesar, dan mulai mengukur hasil dengan KPI sederhana.",
+      "Fokus 6 sampai 12 bulan adalah menyeragamkan baseline konfigurasi, menutup domain dengan gap terbesar, dan mulai mengukur hasil dengan KPI sederhana.",
   },
   {
     index: 3,
@@ -49,7 +49,7 @@ const BANDS: Band[] = [
     implication:
       "Risiko residual sebagian besar berasal dari pengukuran dan bukti pelaksanaan yang belum rapi, sehingga perbaikan sulit dipertanggungjawabkan ke manajemen.",
     focus:
-      "Fokus 6-12 bulan adalah menetapkan KPI per domain, bukti pelaksanaan yang dapat diaudit, dan menguji kesiapan insiden secara berkala.",
+      "Fokus 6 sampai 12 bulan adalah menetapkan KPI per domain, bukti pelaksanaan yang dapat diaudit, dan menguji kesiapan insiden secara berkala.",
   },
   {
     index: 4,
@@ -59,7 +59,7 @@ const BANDS: Band[] = [
     implication:
       "Risiko residual rendah. Peluang perbaikan ada pada otomatisasi kontrol, integrasi pengukuran ke pelaporan manajemen, dan pengujian skenario insiden yang lebih realistis.",
     focus:
-      "Fokus 6-12 bulan adalah otomatisasi kontrol, pengayaan threat intelligence, dan pengujian kontinjensi yang melibatkan operasi.",
+      "Fokus 6 sampai 12 bulan adalah otomatisasi kontrol, pengayaan threat intelligence, dan pengujian kontinjensi yang melibatkan operasi.",
   },
   {
     index: 5,
@@ -106,9 +106,9 @@ export function riskRating(overall: number, belowTarget: number): RiskRating {
 
 export function horizonFor(score: number, target: number): { label: string; color: string; bg: string } {
   const gap = Math.round((target - score) * 100) / 100;
-  if (gap >= 1.5) return { label: "0-3 bulan", color: "#B91C1C", bg: "#FEF2F2" };
-  if (gap >= 0.75) return { label: "3-6 bulan", color: "#B45309", bg: "#FDF4E8" };
-  if (gap > 0) return { label: "6-12 bulan", color: "#A16207", bg: "#FEFCE8" };
+  if (gap >= 1.5) return { label: "0 sampai 3 bulan", color: "#B91C1C", bg: "#FEF2F2" };
+  if (gap >= 0.75) return { label: "3 sampai 6 bulan", color: "#B45309", bg: "#FDF4E8" };
+  if (gap > 0) return { label: "6 sampai 12 bulan", color: "#A16207", bg: "#FEFCE8" };
   return { label: "Jaga", color: "#0F766E", bg: "#E8F1F1" };
 }
 
@@ -243,7 +243,7 @@ export const OT_KNOWLEDGE = {
   comparison: [
     ["Tujuan utama", "Ketersediaan proses dan keselamatan", "Kerahasiaan, integritas, ketersediaan data"],
     ["Dampak gangguan", "Produksi berhenti, risiko keselamatan, dampak lingkungan", "Layanan bisnis terganggu"],
-    ["Siklus hidup perangkat", "10-25 tahun, sering tanpa dukungan vendor", "3-5 tahun, pembaruan rutin"],
+    ["Siklus hidup perangkat", "10 sampai 25 tahun, sering tanpa dukungan vendor", "3 sampai 5 tahun, pembaruan rutin"],
     ["Protokol", "Protokol industri yang dirancang untuk keandalan, bukan keamanan", "Protokol berlapis keamanan standar"],
     ["Perubahan", "Dibatasi jendela produksi dan management of change", "Dapat dilakukan lebih sering"],
   ],
