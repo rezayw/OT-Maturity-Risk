@@ -10,6 +10,8 @@ import { GRADES, gradeOf } from "@/lib/theme";
 import { computeScores, overallScore, levelIndex, levelName, fmt, type AssessmentPayload } from "@/lib/scoring";
 import { emptyState, loadState, persist } from "@/lib/storage";
 import { getAssessment, toPayload, upsertAssessment } from "@/lib/store";
+import { approveAssessment, requestRevision, reviewColor, reviewLabel, submitForReview } from "@/lib/workflow";
+import { getFile } from "@/lib/idb";
 
 export default function ResultClient() {
   const searchParams = useSearchParams();
@@ -18,6 +20,8 @@ export default function ResultClient() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reviewerName, setReviewerName] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
 
   useEffect(() => {
     let next = loadState();
@@ -41,6 +45,8 @@ export default function ResultClient() {
       const next = { ...state, id };
       setState(next);
       persist(next);
+    } else {
+      persist(state);
     }
   }, [ready, missing.length, state]);
 
@@ -206,6 +212,118 @@ export default function ResultClient() {
         </div>
       </div>
 
+      {(() => {
+        const status = state.review?.status ?? "draft";
+        const c = reviewColor(status);
+        return (
+          <div className="mt-6 rounded-xl border border-[#E7E5E4] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+                  Status penilaian
+                </p>
+                <p className="mt-1 text-sm text-[#52525B]">
+                  Draft diisi penilai, lalu dikirim ke reviewer untuk disetujui sebelum laporan dianggap final.
+                </p>
+              </div>
+              <span className="rounded px-2 py-1 text-[11px] font-medium" style={{ color: c.color, background: c.bg }}>
+                {reviewLabel(status)}
+              </span>
+            </div>
+
+            {status === "draft" || status === "revision" ? (
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  onClick={() => setState(submitForReview(state))}
+                  className="rounded-md bg-[#0F5257] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#0B4145]"
+                >
+                  Kirim untuk review
+                </button>
+                {state.review?.comment ? (
+                  <p className="text-[12px] text-[#B91C1C]">Catatan reviewer: {state.review.comment}</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {status === "submitted" ? (
+              <div className="mt-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-[#71717A]">
+                      Nama reviewer
+                    </span>
+                    <input
+                      value={reviewerName}
+                      onChange={(e) => setReviewerName(e.target.value)}
+                      placeholder="Nama pemeriksa"
+                      className="mt-1 w-full rounded-md border border-[#E7E5E4] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#0F5257]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-[#71717A]">
+                      Catatan review (opsional)
+                    </span>
+                    <input
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Temuan atau syarat persetujuan"
+                      className="mt-1 w-full rounded-md border border-[#E7E5E4] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#0F5257]"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    disabled={reviewerName.trim().length === 0}
+                    onClick={() => setState(approveAssessment(state, reviewerName.trim(), reviewComment.trim()))}
+                    className="rounded-md bg-[#0F5257] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#0B4145] disabled:opacity-40"
+                  >
+                    Setujui
+                  </button>
+                  <button
+                    disabled={reviewerName.trim().length === 0}
+                    onClick={() => setState(requestRevision(state, reviewerName.trim(), reviewComment.trim()))}
+                    className="rounded-md border border-[#E7E5E4] bg-white px-4 py-2 text-[13px] text-[#B91C1C] transition hover:border-[#B91C1C] disabled:opacity-40"
+                  >
+                    Minta revisi
+                  </button>
+                </div>
+                <p className="text-[11px] text-[#A8A29E]">
+                  Review dilakukan di browser ini. Untuk four eyes nyata, penilaian perlu disimpan di server.
+                </p>
+              </div>
+            ) : null}
+
+            {status === "approved" ? (
+              <p className="mt-3 text-[12.5px] text-[#52525B]">
+                Disetujui oleh {state.review?.reviewer}
+                {state.review?.reviewedAt ? ` pada ${state.review.reviewedAt.slice(0, 10)}` : ""}
+                {state.review?.comment ? `, catatan: ${state.review.comment}` : ""}.
+              </p>
+            ) : null}
+
+            {(state.audit ?? []).length > 0 ? (
+              <div className="mt-4 border-t border-[#F1F0EE] pt-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+                  Riwayat aktivitas
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {(state.audit ?? [])
+                    .slice()
+                    .reverse()
+                    .slice(0, 6)
+                    .map((ev, i) => (
+                      <li key={i} className="text-[11.5px] text-[#71717A]">
+                        {ev.at.slice(0, 16).replace("T", " ")} oleh {ev.by}: {ev.action}
+                        {ev.detail ? `, ${ev.detail}` : ""}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        );
+      })()}
+
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-[#E7E5E4] bg-white px-5 py-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
@@ -367,6 +485,52 @@ export default function ResultClient() {
           terhadap target. Angka ini heuristik untuk menentukan prioritas, bukan hasil asesmen
           sertifikasi C2M2 dan tidak menghitung security level IEC 62443-3-3.
         </p>
+        {(() => {
+          const ev = state.evidence ?? {};
+          const codes = DOMAINS.filter((d) => (ev[d.code] ?? []).length > 0 || (state.notes?.[d.code] ?? "").length > 0);
+          if (codes.length === 0) return null;
+          async function download(id: string, name: string) {
+            const blob = await getFile(id);
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = name;
+            a.click();
+            URL.revokeObjectURL(url);
+          }
+          return (
+            <div className="mt-8">
+              <h2 className="text-base font-semibold">Bukti pendukung</h2>
+              <div className="mt-3 divide-y divide-[#F1F0EE] overflow-hidden rounded-xl border border-[#E7E5E4] bg-white">
+                {codes.map((d) => (
+                  <div key={d.code} className="px-5 py-3.5">
+                    <p className="text-[12.5px] font-medium">{d.label}</p>
+                    {(state.notes?.[d.code] ?? "").length > 0 && (
+                      <p className="mt-1 text-[12px] leading-relaxed text-[#71717A]">{state.notes?.[d.code]}</p>
+                    )}
+                    {(ev[d.code] ?? []).length > 0 && (
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {(ev[d.code] ?? []).map((item) => (
+                          <li key={item.id} className="inline-flex items-center gap-2 rounded-md border border-[#E7E5E4] px-2.5 py-1 text-[11px] text-[#52525B]">
+                            <span className="max-w-[220px] truncate" title={item.name}>{item.name}</span>
+                            <button
+                              onClick={() => download(item.id, item.name)}
+                              className="text-[#0F5257] underline decoration-[#C7DADB] underline-offset-2"
+                            >
+                              Unduh
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
       </div>
     </AppShell>
   );

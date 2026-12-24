@@ -7,7 +7,8 @@ import AppShell from "@/components/AppShell";
 import { DOMAINS } from "@/lib/domains";
 import { GRADES } from "@/lib/theme";
 import { emptyState, loadState, persist } from "@/lib/storage";
-import type { AssessmentPayload } from "@/lib/scoring";
+import { deleteFile, putFile } from "@/lib/idb";
+import type { AssessmentPayload, EvidenceItem } from "@/lib/scoring";
 
 export default function AssessmentClient() {
   const router = useRouter();
@@ -61,6 +62,47 @@ export default function AssessmentClient() {
 
   function setNote(code: string, value: string) {
     setState((s) => ({ ...s, notes: { ...(s.notes ?? {}), [code]: value } }));
+  }
+
+  async function onFiles(code: string, files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const items: EvidenceItem[] = [];
+    for (const f of Array.from(files)) {
+      if (f.size > 5 * 1024 * 1024) continue;
+      const id = `ev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      try {
+        await putFile(id, f);
+      } catch {
+        continue;
+      }
+      items.push({
+        id,
+        name: f.name,
+        size: f.size,
+        type: f.type || "application/octet-stream",
+        addedAt: new Date().toISOString(),
+      });
+    }
+    if (items.length === 0) return;
+    setState((s) => ({
+      ...s,
+      evidence: { ...(s.evidence ?? {}), [code]: [...((s.evidence ?? {})[code] ?? []), ...items] },
+    }));
+  }
+
+  async function removeFile(code: string, id: string) {
+    try {
+      await deleteFile(id);
+    } catch {
+      // file sudah tidak ada di browser
+    }
+    setState((s) => ({
+      ...s,
+      evidence: {
+        ...(s.evidence ?? {}),
+        [code]: ((s.evidence ?? {})[code] ?? []).filter((x) => x.id !== id),
+      },
+    }));
   }
 
   function go(next: number) {
@@ -227,6 +269,53 @@ export default function AssessmentClient() {
               className="mt-2 w-full rounded-md border border-[#E7E5E4] bg-white px-3 py-2 text-[13px] outline-none transition focus:border-[#0F5257]"
             />
           </label>
+
+          <div className="mt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+                Lampiran bukti (opsional)
+              </span>
+              <label className="cursor-pointer rounded-md border border-[#E7E5E4] bg-white px-3 py-1.5 text-[12px] text-[#52525B] transition hover:border-[#A8A29E]">
+                Tambah file
+                <input
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    onFiles(domain.code, e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
+            <p className="mt-1 text-[11px] text-[#71717A]">
+              File disimpan di browser ini (IndexedDB), maksimal 5 MB per file. Nama file ikut tercetak di
+              laporan PDF sebagai bukti pendukung.
+            </p>
+            {((state.evidence ?? {})[domain.code] ?? []).length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {((state.evidence ?? {})[domain.code] ?? []).map((ev) => (
+                  <li
+                    key={ev.id}
+                    className="inline-flex items-center gap-2 rounded-md border border-[#E7E5E4] bg-[#FAFAF9] px-2.5 py-1 text-[11px] text-[#52525B]"
+                  >
+                    <span className="max-w-[220px] truncate" title={ev.name}>
+                      {ev.name}
+                    </span>
+                    <span className="text-[#A8A29E]">{Math.max(1, Math.round(ev.size / 1024))} KB</span>
+                    <button
+                      type="button"
+                      onClick={() => removeFile(domain.code, ev.id)}
+                      className="text-[#A8A29E] hover:text-[#B91C1C]"
+                      aria-label={`Hapus ${ev.name}`}
+                    >
+                      x
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
 

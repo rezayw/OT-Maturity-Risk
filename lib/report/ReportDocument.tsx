@@ -15,6 +15,7 @@ import { DOMAINS, LEVELS } from "@/lib/domains";
 import { computeScores, overallScore, levelName, levelIndex, fmt, type AssessmentPayload, type DomainScore } from "@/lib/scoring";
 import { axes, labelPos, MAX_LEVEL, polygonPoints, rings } from "@/lib/radar";
 import { analyse, domainComment, gradeColors, horizonForGap, OT_KNOWLEDGE } from "@/lib/report/rules";
+import { reviewColor, reviewLabel } from "@/lib/workflow";
 
 Font.register({
   family: "Arial",
@@ -283,6 +284,26 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
                 : "-"}
             </Text>
           </View>
+          <View style={styles.metaRow}>
+            <Text style={styles.metaKey}>STATUS PENILAIAN</Text>
+            <View style={{ flex: 1 }}>
+              <Chip
+                text={reviewLabel(state.review?.status).toUpperCase()}
+                color={reviewColor(state.review?.status).color}
+                bg={reviewColor(state.review?.status).bg}
+              />
+            </View>
+          </View>
+          {state.review?.status === "approved" && state.review?.reviewer ? (
+            <View style={styles.metaRow}>
+              <Text style={styles.metaKey}>DISETUJUI OLEH</Text>
+              <Text style={styles.metaVal}>
+                {state.review.reviewer}
+                {state.review.reviewedAt ? `, ${state.review.reviewedAt.slice(0, 10)}` : ""}
+                {state.review.comment ? `, catatan: ${state.review.comment}` : ""}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={{ marginTop: 22 }}>
@@ -712,10 +733,17 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
                 </View>
               )}
 
-              {state.notes?.[s.code] ? (
+              {state.notes?.[s.code] || (state.evidence?.[s.code] ?? []).length > 0 ? (
                 <View>
                   <Text style={styles.labelSmall}>BUKTI PENDUKUNG</Text>
-                  <Text style={styles.finding}>{state.notes[s.code]}</Text>
+                  {state.notes?.[s.code] ? (
+                    <Text style={styles.finding}>{state.notes[s.code]}</Text>
+                  ) : null}
+                  {(state.evidence?.[s.code] ?? []).map((ev) => (
+                    <Text key={ev.id} style={styles.finding}>
+                      {`\u2022  ${ev.name} (${Math.max(1, Math.round(ev.size / 1024))} KB)`}
+                    </Text>
+                  ))}
                 </View>
               ) : null}
             </View>
@@ -856,6 +884,33 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
           </View>
         ))}
 
+        <PageFooter org={meta.org} />
+      </Page>
+
+      {/* AUDIT TRAIL */}
+      <Page size="A4" style={styles.page} wrap>
+        <SectionHeader eyebrow="LAMPIRAN C" title="Riwayat Aktivitas Penilaian" />
+        <Text style={styles.p}>
+          Catatan aktivitas disimpan bersama penilaian agar jejak penyusunan dan persetujuan dapat ditelusuri.
+        </Text>
+        <View style={[styles.tableHead, { marginTop: 4 }]}>
+          <Text style={[styles.th, { width: 96 }]}>WAKTU</Text>
+          <Text style={[styles.th, { width: 110 }]}>OLEH</Text>
+          <Text style={[styles.th, { flex: 1 }]}>AKTIVITAS</Text>
+          <Text style={[styles.th, { flex: 1.2 }]}>KETERANGAN</Text>
+        </View>
+        {(state.audit ?? []).length === 0 ? (
+          <Text style={styles.finding}>Belum ada aktivitas tercatat.</Text>
+        ) : (
+          (state.audit ?? []).map((ev, i) => (
+            <View key={i} style={styles.tableRow} wrap={false}>
+              <Text style={[styles.td, { width: 96, fontSize: 7.2 }]}>{ev.at.slice(0, 16).replace("T", " ")}</Text>
+              <Text style={[styles.td, { width: 110, fontSize: 7.2 }]}>{ev.by}</Text>
+              <Text style={[styles.td, { flex: 1, fontSize: 7.2 }]}>{ev.action}</Text>
+              <Text style={[styles.td, { flex: 1.2, fontSize: 7.2, color: MUTED }]}>{ev.detail ?? ""}</Text>
+            </View>
+          ))
+        )}
         <PageFooter org={meta.org} />
       </Page>
     </Document>

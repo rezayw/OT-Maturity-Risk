@@ -92,6 +92,15 @@ export default function StartClient() {
     const keepAnswers = !startNew && Object.keys(draft.answers).length > 0;
     const next: AssessmentPayload = {
       id: keepAnswers ? draft.id : undefined,
+      audit: [
+        ...(keepAnswers ? draft.audit ?? [] : []),
+        {
+          at: new Date().toISOString(),
+          by: meta.assessor || "Penilai",
+          action: keepAnswers ? "Perbarui identitas penilaian" : "Buat penilaian baru",
+          detail: `Persetujuan pemrosesan data versi 1.0 diberikan`,
+        },
+      ],
       meta: {
         ...meta,
         consent: true,
@@ -101,6 +110,9 @@ export default function StartClient() {
       },
       answers: keepAnswers ? draft.answers : {},
       targets: keepAnswers ? draft.targets : defaultTargets(),
+      notes: keepAnswers ? draft.notes : {},
+      evidence: keepAnswers ? draft.evidence : {},
+      review: { status: "draft" },
     };
     persist(next);
     router.push("/assessment");

@@ -40,6 +40,48 @@ export async function POST(request: Request) {
     if (Number.isInteger(v) && v >= 0 && v <= 5) targets[d.code] = v;
   }
 
+  const evidenceRaw = (raw?.evidence ?? {}) as Record<string, unknown>;
+  const evidence: AssessmentPayload["evidence"] = {};
+  for (const d of DOMAINS) {
+    const list = evidenceRaw[d.code];
+    if (Array.isArray(list) && list.length > 0) {
+      evidence[d.code] = list
+        .filter((x) => x && typeof (x as { name?: unknown }).name === "string")
+        .slice(0, 20)
+        .map((x) => {
+          const it = x as { id?: string; name: string; size?: number; type?: string; addedAt?: string };
+          return {
+            id: sanitize(it.id, 60) || "ev",
+            name: sanitize(it.name, 160),
+            size: Number.isFinite(Number(it.size)) ? Number(it.size) : 0,
+            type: sanitize(it.type, 80) || "application/octet-stream",
+            addedAt: sanitize(it.addedAt, 40),
+          };
+        });
+    }
+  }
+
+  const auditRaw = Array.isArray(raw?.audit) ? raw!.audit! : [];
+  const audit = auditRaw.slice(0, 200).map((ev) => ({
+    at: sanitize((ev as { at?: string })?.at, 40),
+    by: sanitize((ev as { by?: string })?.by, 120),
+    action: sanitize((ev as { action?: string })?.action, 160),
+    detail: sanitize((ev as { detail?: string })?.detail, 300),
+  }));
+
+  const reviewRaw = raw?.review;
+  const reviewStatus = ["draft", "submitted", "approved", "revision"].includes(String(reviewRaw?.status))
+    ? (reviewRaw!.status as "draft" | "submitted" | "approved" | "revision")
+    : "draft";
+  const review = {
+    status: reviewStatus,
+    submittedBy: sanitize(reviewRaw?.submittedBy, 120),
+    submittedAt: sanitize(reviewRaw?.submittedAt, 40),
+    reviewer: sanitize(reviewRaw?.reviewer, 120),
+    reviewedAt: sanitize(reviewRaw?.reviewedAt, 40),
+    comment: sanitize(reviewRaw?.comment, 300),
+  };
+
   const notesRaw = (raw?.notes ?? {}) as Record<string, unknown>;
   const notes: Record<string, string> = {};
   for (const d of DOMAINS) {
@@ -48,6 +90,9 @@ export async function POST(request: Request) {
   }
 
   const state: AssessmentPayload = {
+    evidence,
+    audit,
+    review,
     notes,
     meta: {
       org: sanitize(raw?.meta?.org),

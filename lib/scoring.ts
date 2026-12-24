@@ -18,12 +18,39 @@ export type AssessmentMeta = {
   consentVersion?: string;
 };
 
+export type EvidenceItem = {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  addedAt: string;
+};
+
+export type AuditEvent = {
+  at: string;
+  by: string;
+  action: string;
+  detail?: string;
+};
+
+export type ReviewState = {
+  status: "draft" | "submitted" | "approved" | "revision";
+  submittedBy?: string;
+  submittedAt?: string;
+  reviewer?: string;
+  reviewedAt?: string;
+  comment?: string;
+};
+
 export type AssessmentPayload = {
   id?: string;
   meta: AssessmentMeta;
   answers: Answers;
   targets: Targets;
   notes?: Record<string, string>;
+  evidence?: Record<string, EvidenceItem[]>;
+  audit?: AuditEvent[];
+  review?: ReviewState;
 };
 
 export type DomainScore = {

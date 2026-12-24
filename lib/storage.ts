@@ -29,6 +29,9 @@ export function emptyState(): AssessmentPayload {
     answers: {},
     targets: defaultTargets(),
     notes: {},
+    evidence: {},
+    audit: [],
+    review: { status: "draft" },
   };
 }
 
@@ -44,6 +47,16 @@ export function loadState(): AssessmentPayload {
       answers: { ...(parsed.answers ?? {}) },
       targets: { ...base.targets, ...(parsed.targets ?? {}) },
       notes: { ...(parsed.notes ?? {}) },
+      evidence: { ...(parsed.evidence ?? {}) },
+      audit: parsed.audit ?? [],
+      review: {
+        status: (parsed.review?.status ?? "draft") as "draft" | "submitted" | "approved" | "revision",
+        submittedBy: parsed.review?.submittedBy,
+        submittedAt: parsed.review?.submittedAt,
+        reviewer: parsed.review?.reviewer,
+        reviewedAt: parsed.review?.reviewedAt,
+        comment: parsed.review?.comment,
+      },
     };
   } catch {
     return emptyState();

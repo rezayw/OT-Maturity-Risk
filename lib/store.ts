@@ -7,6 +7,10 @@ export type SavedAssessment = {
   meta: AssessmentPayload["meta"];
   answers: Record<string, number>;
   targets: Record<string, number>;
+  notes?: Record<string, string>;
+  evidence?: AssessmentPayload["evidence"];
+  audit?: AssessmentPayload["audit"];
+  review?: AssessmentPayload["review"];
   createdAt: string;
   updatedAt: string;
 };
@@ -45,6 +49,10 @@ export function upsertAssessment(state: AssessmentPayload): string {
     meta: state.meta,
     answers: state.answers,
     targets: state.targets,
+    notes: state.notes,
+    evidence: state.evidence,
+    audit: state.audit,
+    review: state.review,
     createdAt: idx >= 0 ? list[idx].createdAt : now,
     updatedAt: now,
   };
@@ -68,6 +76,10 @@ export function toPayload(record: SavedAssessment): AssessmentPayload {
     meta: record.meta,
     answers: record.answers,
     targets: record.targets,
+    notes: record.notes,
+    evidence: record.evidence,
+    audit: record.audit,
+    review: record.review,
   };
 }
 
