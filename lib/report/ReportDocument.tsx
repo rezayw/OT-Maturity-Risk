@@ -108,10 +108,10 @@ const styles = StyleSheet.create({
 });
 
 const RADAR_W = 470;
-const RADAR_H = 388;
+const RADAR_H = 356;
 const RCX = RADAR_W / 2;
-const RCY = 196;
-const RR = 124;
+const RCY = 180;
+const RR = 114;
 
 function SectionHeader({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
@@ -454,10 +454,9 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
         })}
 
         <Text style={styles.small}>
-          Kolom skor berisi rata-rata 4 praktik. Kolom level mengikuti praktik terendah pada domain tersebut
-          (all-or-nothing C2M2). Gap dihitung dari level terhadap target, lalu horizon mengikuti aturan gap:
-          1,5 atau lebih berarti 0 sampai 3 bulan, 0,75 sampai di bawah 1,5 berarti 3 sampai 6 bulan, di bawah
-          0,75 berarti 6 sampai 12 bulan.
+          Kolom skor berisi rata-rata 4 praktik. Kolom level mengikuti praktik terendah (all-or-nothing C2M2).
+          Gap dihitung dari level terhadap target, horizon mengikuti aturan gap: 1,5 atau lebih masuk 0 sampai
+          3 bulan, 0,75 sampai di bawah 1,5 masuk 3 sampai 6 bulan, di bawah 0,75 masuk 6 sampai 12 bulan.
         </Text>
 
         <PageFooter org={meta.org} />
@@ -863,21 +862,21 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
       <Page size="A4" style={styles.page} wrap>
         <SectionHeader eyebrow="LAMPIRAN B" title="Jawaban Lengkap" />
         {DOMAINS.map((d) => (
-          <View key={d.code} style={{ marginBottom: 9 }}>
-            <Text style={{ fontSize: 8.4, fontFamily: "Arial-Bold", color: TEAL, marginBottom: 3 }}>
+          <View key={d.code} style={{ marginBottom: 7 }}>
+            <Text style={{ fontSize: 8.2, fontFamily: "Arial-Bold", color: TEAL, marginBottom: 2 }}>
               {d.label} ({d.code})
             </Text>
             {d.questions.map((q) => {
               const v = state.answers[q.id] ?? 0;
               const g = gradeColors(v);
               return (
-                <View key={q.id} style={{ flexDirection: "row", marginBottom: 2.5, alignItems: "flex-start" }} wrap={false}>
-                  <Text style={{ width: 38, fontSize: 7, color: MUTED }}>{q.id}</Text>
-                  <Text style={{ flex: 1, fontSize: 7.6, lineHeight: 1.35 }}>{q.text}</Text>
-                  <Text style={{ width: 16, fontSize: 7.6, textAlign: "right", fontFamily: "Arial-Bold", color: g.color }}>
+                <View key={q.id} style={{ flexDirection: "row", marginBottom: 1.5, alignItems: "flex-start" }} wrap={false}>
+                  <Text style={{ width: 38, fontSize: 6.8, color: MUTED }}>{q.id}</Text>
+                  <Text style={{ flex: 1, fontSize: 7.1, lineHeight: 1.3 }}>{q.text}</Text>
+                  <Text style={{ width: 16, fontSize: 7.1, textAlign: "right", fontFamily: "Arial-Bold", color: g.color }}>
                     {v}
                   </Text>
-                  <Text style={{ width: 62, fontSize: 7, textAlign: "right", color: MUTED }}>{g.name}</Text>
+                  <Text style={{ width: 62, fontSize: 6.8, textAlign: "right", color: MUTED }}>{g.name}</Text>
                 </View>
               );
             })}
