@@ -2,28 +2,47 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import RadarChart from "@/components/RadarChart";
 import { DOMAINS } from "@/lib/domains";
 import { GRADES, gradeOf } from "@/lib/theme";
 import { computeScores, overallScore, levelIndex, levelName, fmt, type AssessmentPayload } from "@/lib/scoring";
 import { emptyState, loadState, persist } from "@/lib/storage";
+import { getAssessment, toPayload, upsertAssessment } from "@/lib/store";
 
 export default function ResultClient() {
+  const searchParams = useSearchParams();
+  const requestedId = searchParams.get("id");
   const [state, setState] = useState<AssessmentPayload>(emptyState);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(loadState());
+    let next = loadState();
+    if (requestedId) {
+      const record = getAssessment(requestedId);
+      if (record) next = toPayload(record);
+    }
+    setState(next);
     setReady(true);
-  }, []);
+  }, [requestedId]);
 
   const missing = useMemo(() => {
     const ids = DOMAINS.flatMap((d) => d.questions.map((q) => q.id));
     return ids.filter((id) => typeof state.answers[id] !== "number");
   }, [state.answers]);
+
+  useEffect(() => {
+    if (!ready || missing.length > 0) return;
+    const id = upsertAssessment(state);
+    if (id !== state.id) {
+      const next = { ...state, id };
+      setState(next);
+      persist(next);
+    }
+  }, [ready, missing.length, state]);
 
   const scores = useMemo(() => computeScores(state.answers, state.targets), [state.answers, state.targets]);
   const overall = useMemo(() => overallScore(scores), [scores]);
@@ -122,10 +141,16 @@ export default function ResultClient() {
           );
         })}
       </ul>
-      <div className="mt-5 border-t border-[#F1F0EE] px-2.5 pt-4 text-[12px]">
+      <div className="mt-5 space-y-2 border-t border-[#F1F0EE] px-2.5 pt-4 text-[12px]">
+        <Link
+          href="/dashboard"
+          className="block text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 hover:text-[#14181F]"
+        >
+          Dashboard
+        </Link>
         <Link
           href="/"
-          className="text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 hover:text-[#14181F]"
+          className="block text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 hover:text-[#14181F]"
         >
           Beranda
         </Link>
@@ -159,7 +184,13 @@ export default function ResultClient() {
             {state.meta.asset || "Aset OT"}
           </h1>
           <p className="mt-1 text-xs text-[#71717A]">
-            Penilai {state.meta.assessor || "-"} · {state.meta.date}
+            Penilai {state.meta.assessor || "-"} · {state.meta.date} ·{" "}
+            <Link
+              href="/dashboard"
+              className="text-[#0F5257] underline decoration-[#C7DADB] underline-offset-2"
+            >
+              tersimpan di dashboard
+            </Link>
           </p>
         </div>
       </div>

@@ -4,6 +4,7 @@ export type Answers = Record<string, number>;
 export type Targets = Record<string, number>;
 
 export type AssessmentPayload = {
+  id?: string;
   meta: {
     org: string;
     asset: string;

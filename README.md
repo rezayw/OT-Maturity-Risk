@@ -22,12 +22,15 @@ npm run build && npm run start
 ## Struktur
 
 - `app/page.tsx` — landing
-- `app/assessment/page.tsx` + `components/AssessmentClient.tsx` — kuesioner (state di localStorage)
-- `app/result/page.tsx` + `components/ResultClient.tsx` — hasil, radar web, unduh PDF
+- `app/dashboard/page.tsx` + `components/DashboardClient.tsx` — tracking: riwayat penilaian, radar terpilih, tren skor per aset, maturity per domain
+- `app/assessment/page.tsx` + `components/AssessmentClient.tsx` — kuesioner (state di localStorage; `?new=1` memulai penilaian baru)
+- `app/result/page.tsx` + `components/ResultClient.tsx` — hasil, radar web, unduh PDF; `?id=` membuka record dari riwayat
 - `app/api/report/route.tsx` — render PDF via `@react-pdf/renderer`
 - `lib/domains.ts` — 10 domain, 40 pertanyaan, rekomendasi per pertanyaan
 - `lib/scoring.ts` — skor domain, level, target
 - `lib/radar.ts` — geometri radar (dipakai versi web dan PDF)
+- `lib/store.ts` — riwayat penilaian di localStorage (`otm-history-v1`)
+- `lib/theme.ts` — palet warna dan grading maturity 6 tingkat
 - `lib/report/ReportDocument.tsx` — layout laporan PDF
 
 ## Catatan metodologi

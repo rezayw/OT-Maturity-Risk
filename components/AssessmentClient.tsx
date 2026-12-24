@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { DOMAINS } from "@/lib/domains";
@@ -23,14 +23,24 @@ const META_FIELDS: {
 
 export default function AssessmentClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const startNew = searchParams.get("new") === "1";
   const [state, setState] = useState<AssessmentPayload>(emptyState);
   const [step, setStep] = useState(0);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setState(loadState());
+    if (startNew) {
+      const fresh = emptyState();
+      setState(fresh);
+      persist(fresh);
+      router.replace("/assessment");
+    } else {
+      setState(loadState());
+    }
     setReady(true);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startNew]);
 
   useEffect(() => {
     if (ready) persist(state);
@@ -109,12 +119,24 @@ export default function AssessmentClient() {
         })}
       </ul>
 
-      <div className="mt-5 border-t border-[#F1F0EE] px-2.5 pt-4">
+      <div className="mt-5 space-y-2 border-t border-[#F1F0EE] px-2.5 pt-4 text-[12px]">
         <Link
           href="/result"
-          className="text-[12px] text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 hover:text-[#14181F]"
+          className="block text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 hover:text-[#14181F]"
         >
           Lihat hasil
+        </Link>
+        <Link
+          href="/dashboard"
+          className="block text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 hover:text-[#14181F]"
+        >
+          Dashboard
+        </Link>
+        <Link
+          href="/?ref=assessment"
+          className="block text-[#A8A29E] hover:text-[#14181F]"
+        >
+          Beranda
         </Link>
       </div>
     </nav>
