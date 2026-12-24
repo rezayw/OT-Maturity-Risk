@@ -161,7 +161,7 @@ export function analyse(state: AssessmentPayload, scores: DomainScore[], overall
   const strongest = [...scores].sort((a, b) => b.score - a.score)[0];
   const weakest = sorted[0];
   const maxGap = scores.reduce((a, b) => (b.gap > a.gap ? b : a), scores[0]);
-  const priorities = sorted.slice(0, 3);
+  const priorities = [...scores].sort((a, b) => (b.gap - a.gap) || (a.score - b.score)).slice(0, 3);
   const quickWins = scores
     .filter((s) => s.gap > 0 && s.gap <= 1)
     .sort((a, b) => a.gap - b.gap);
@@ -192,11 +192,11 @@ export function analyse(state: AssessmentPayload, scores: DomainScore[], overall
     `Berdasarkan hasil di atas, program keamanan OT pada ${state.meta.asset || "aset yang dinilai"} berada pada level ${
       scores.length ? levelNameOf(overall) : "-"
     } dengan kategori risiko ${risk.label}. ${band.condition}`,
-    `Perbaikan tidak perlu dimulai dari seluruh domain sekaligus. Tiga domain dengan skor terendah, yaitu ${priorities
-      .map((p) => `${p.label} (${fmt(p.score)})`)
+    `Perbaikan tidak perlu dimulai dari seluruh domain sekaligus. Tiga domain dengan gap terbesar terhadap target, yaitu ${priorities
+      .map((p) => `${p.label} (gap ${fmt(p.gap)})`)
       .join(", ")}, memberikan pengurangan risiko terbesar bila ditangani lebih dulu.`,
     quickWins.length > 0
-      ? `Terdapat ${quickWins.length} domain dengan gap 0,75 atau kurang terhadap target, yaitu ${quickWins
+      ? `Terdapat ${quickWins.length} domain dengan gap 1 atau kurang terhadap target, yaitu ${quickWins
           .map((q) => q.label)
           .join(", ")}. Domain ini dapat ditutup dalam satu kuartal dan dipakai sebagai bukti kemajuan awal ke manajemen.`
       : "Tidak ada domain dengan gap kecil terhadap target, sehingga perbaikan perlu direncanakan dalam beberapa tahap sesuai horizon waktu pada tabel roadmap.",

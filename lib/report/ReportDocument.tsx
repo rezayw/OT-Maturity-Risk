@@ -380,7 +380,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
           <Text style={[styles.th, { width: 34 }]}>SKOR</Text>
           <Text style={[styles.th, { width: 34 }]}>TARGET</Text>
           <Text style={[styles.th, { width: 34 }]}>GAP</Text>
-          <Text style={[styles.th, { width: 58 }]}>HORIZON</Text>
+          <Text style={[styles.th, { width: 66 }]}>HORIZON</Text>
           <Text style={[styles.th, { flex: 1 }]}>AKSI UTAMA</Text>
         </View>
         {a.priorities.map((p, i) => {
@@ -394,7 +394,7 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
               <Text style={[styles.td, { width: 34 }]}>{fmt(p.score)}</Text>
               <Text style={[styles.td, { width: 34 }]}>{p.target}</Text>
               <Text style={[styles.td, { width: 34, color: a.risk.color }]}>{fmt(p.gap)}</Text>
-              <View style={{ width: 58 }}>
+              <View style={{ width: 66 }}>
                 <Chip text={h.label} color={h.color} bg={h.bg} />
               </View>
               <Text style={{ flex: 1, fontSize: 7, color: MUTED, lineHeight: 1.35 }}>{q.rec}</Text>
@@ -771,18 +771,18 @@ export default function ReportDocument({ state }: { state: AssessmentPayload }) 
 
         <Text style={styles.h2}>Roadmap Perbaikan Berdasarkan Gap</Text>
         <View style={styles.tableHead}>
-          <Text style={[styles.th, { width: 122 }]}>DOMAIN</Text>
+          <Text style={[styles.th, { width: 116 }]}>DOMAIN</Text>
           <Text style={[styles.th, { width: 28 }]}>SKOR</Text>
-          <Text style={[styles.th, { width: 30 }]}>TARGET</Text>
-          <Text style={[styles.th, { width: 56 }]}>HORIZON</Text>
+          <Text style={[styles.th, { width: 34 }]}>TARGET</Text>
+          <Text style={[styles.th, { width: 66 }]}>HORIZON</Text>
           <Text style={[styles.th, { flex: 1 }]}>AKSI UTAMA</Text>
         </View>
         {a.roadmap.map(({ domain: s, horizon, action }) => (
           <View key={s.code} style={styles.tableRow} wrap={false}>
-            <Text style={[styles.td, { width: 122, fontFamily: "Arial-Bold", fontSize: 7.4 }]}>{s.label}</Text>
+            <Text style={[styles.td, { width: 116, fontFamily: "Arial-Bold", fontSize: 7.4 }]}>{s.label}</Text>
             <Text style={[styles.td, { width: 28 }]}>{fmt(s.score)}</Text>
-            <Text style={[styles.td, { width: 30 }]}>{s.target}</Text>
-            <View style={{ width: 56 }}>
+            <Text style={[styles.td, { width: 34 }]}>{s.target}</Text>
+            <View style={{ width: 66 }}>
               <Chip text={horizon.label} color={horizon.color} bg={horizon.bg} />
             </View>
             <Text style={{ flex: 1, fontSize: 7, color: "#52525B", lineHeight: 1.35 }}>{action}</Text>
