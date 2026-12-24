@@ -3,11 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { DOMAINS, LEVELS } from "@/lib/domains";
+import AppShell from "@/components/AppShell";
+import { DOMAINS } from "@/lib/domains";
+import { GRADES } from "@/lib/theme";
 import { emptyState, loadState, persist } from "@/lib/storage";
 import type { AssessmentPayload } from "@/lib/scoring";
 
-const META_FIELDS: { key: keyof AssessmentPayload["meta"]; label: string; placeholder: string; type?: string }[] = [
+const META_FIELDS: {
+  key: keyof AssessmentPayload["meta"];
+  label: string;
+  placeholder: string;
+  type?: string;
+}[] = [
   { key: "org", label: "Organisasi", placeholder: "Nama perusahaan / unit" },
   { key: "asset", label: "Aset atau area yang dinilai", placeholder: "Contoh: Central Processing Plant" },
   { key: "assessor", label: "Penilai", placeholder: "Nama penilai" },
@@ -61,163 +68,193 @@ export default function AssessmentClient() {
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  return (
-    <main className="flex-1">
-      <header className="border-b border-slate-200 bg-white no-print">
-        <div className="mx-auto max-w-5xl px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="text-sm font-semibold text-slate-900">
-            OT Maturity Assessment
-          </Link>
-          <span className="text-xs text-slate-500">
-            {answered}/{total} terjawab
-          </span>
-        </div>
-      </header>
+  const sidebar = (
+    <nav>
+      <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+        Langkah
+      </p>
+      <button
+        onClick={() => go(0)}
+        className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-[13px] transition ${
+          step === 0 ? "bg-[#E8F1F1] font-medium text-[#0F5257]" : "text-[#52525B] hover:bg-[#F7F7F5]"
+        }`}
+      >
+        Identitas penilaian
+      </button>
 
-      <div className="mx-auto max-w-5xl px-6 py-8 grid gap-8 lg:grid-cols-[240px_1fr]">
-        <aside className="no-print">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
-            Domain
-          </p>
-          <ol className="space-y-1">
-            <li>
+      <p className="px-2 pb-2 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+        Domain
+      </p>
+      <ul className="space-y-0.5">
+        {DOMAINS.map((d, i) => {
+          const done = domainDone(d.code);
+          const active = step === i + 1;
+          return (
+            <li key={d.code}>
               <button
-                onClick={() => go(0)}
-                className={`w-full text-left rounded-md px-3 py-2 text-sm ${
-                  step === 0 ? "bg-blue-50 text-blue-900 font-medium" : "text-slate-600 hover:bg-slate-100"
+                onClick={() => go(i + 1)}
+                title={d.label}
+                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] transition ${
+                  active ? "bg-[#E8F1F1] font-medium text-[#0F5257]" : "text-[#52525B] hover:bg-[#F7F7F5]"
                 }`}
               >
-                Identitas penilaian
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${done ? "bg-[#0F5257]" : "bg-[#D6D3D1]"}`}
+                />
+                <span className="flex-1 truncate">{d.label}</span>
+                <span className="font-mono text-[10px] text-[#A8A29E]">{d.code}</span>
               </button>
             </li>
-            {DOMAINS.map((d, i) => (
-              <li key={d.code}>
-                <button
-                  onClick={() => go(i + 1)}
-                  className={`w-full text-left rounded-md px-3 py-2 text-sm flex items-center justify-between gap-2 ${
-                    step === i + 1
-                      ? "bg-blue-50 text-blue-900 font-medium"
-                      : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <span className="truncate">{d.label}</span>
-                  <span
-                    className={`text-xs font-mono ${
-                      domainDone(d.code) ? "text-emerald-600" : "text-slate-300"
-                    }`}
-                  >
-                    {d.code}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </aside>
+          );
+        })}
+      </ul>
 
-        <section>
-          {step === 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-6">
-              <h1 className="text-xl font-semibold text-slate-900">Identitas penilaian</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                Data ini dipakai pada sampul dan header laporan PDF.
-              </p>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {META_FIELDS.map((f) => (
-                  <label key={f.key} className="block">
-                    <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                      {f.label}
-                    </span>
-                    <input
-                      type={f.type ?? "text"}
-                      value={state.meta[f.key]}
-                      placeholder={f.placeholder}
-                      onChange={(e) => setMeta(f.key, e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-700"
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className="mt-6 rounded-md bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500">
-                Setiap praktik dinilai 0-5: {LEVELS.map((l) => `${l.value} ${l.name}`).join(", ")}.
-                Jawaban tersimpan otomatis di browser, tidak dikirim ke server sampai Anda
-                mengunduh laporan.
-              </div>
-            </div>
-          )}
-
-          {domain && (
-            <div className="rounded-xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-6 py-4">
-                <p className="text-xs font-mono text-slate-400">
-                  Domain {step} dari {DOMAINS.length} · {domain.code}
-                </p>
-                <h1 className="mt-1 text-xl font-semibold text-slate-900">{domain.label}</h1>
-                <p className="mt-1 text-xs text-slate-500">
-                  {domain.c2m2} · rujukan {domain.fr}
-                </p>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {domain.questions.map((q, qi) => (
-                  <div key={q.id} className="px-6 py-5">
-                    <p className="text-sm text-slate-800">
-                      <span className="mr-2 font-mono text-xs text-slate-400">{q.id}</span>
-                      {q.text}
-                    </p>
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                      {LEVELS.map((l) => {
-                        const active = state.answers[q.id] === l.value;
-                        return (
-                          <button
-                            key={l.value}
-                            type="button"
-                            title={l.hint}
-                            onClick={() => setAnswer(q.id, l.value)}
-                            className={`rounded-md border px-2 py-2 text-left text-xs leading-tight transition ${
-                              active
-                                ? "border-blue-700 bg-blue-700 text-white"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
-                            }`}
-                          >
-                            <span className="font-mono font-semibold">{l.value}</span>
-                            <span className="block">{l.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-6 flex items-center justify-between no-print">
-            <button
-              onClick={() => go(Math.max(0, step - 1))}
-              disabled={step === 0}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 disabled:opacity-40"
-            >
-              Sebelumnya
-            </button>
-            {step < DOMAINS.length ? (
-              <button
-                onClick={() => go(step + 1)}
-                disabled={!stepComplete}
-                className="rounded-lg bg-blue-800 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
-              >
-                Lanjut
-              </button>
-            ) : (
-              <button
-                onClick={() => router.push("/result")}
-                disabled={!stepComplete}
-                className="rounded-lg bg-blue-800 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
-              >
-                Lihat hasil
-              </button>
-            )}
-          </div>
-        </section>
+      <div className="mt-5 border-t border-[#F1F0EE] px-2.5 pt-4">
+        <Link
+          href="/result"
+          className="text-[12px] text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 hover:text-[#14181F]"
+        >
+          Lihat hasil
+        </Link>
       </div>
-    </main>
+    </nav>
+  );
+
+  const topRight = (
+    <div className="flex items-center gap-3">
+      <div className="hidden h-1 w-28 overflow-hidden rounded-full bg-[#F1F0EE] sm:block">
+        <div
+          className="h-full rounded-full bg-[#0F5257] transition-all"
+          style={{ width: `${Math.round((answered / total) * 100)}%` }}
+        />
+      </div>
+      <span className="text-xs tabular-nums text-[#71717A]">
+        {answered}/{total}
+      </span>
+    </div>
+  );
+
+  return (
+    <AppShell crumb={domain ? domain.label : "Identitas penilaian"} sidebar={sidebar} topRight={topRight}>
+      {step === 0 && (
+        <div className="rounded-xl border border-[#E7E5E4] bg-white">
+          <div className="border-b border-[#F1F0EE] px-6 py-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+              Langkah 1 dari 11
+            </p>
+            <h1 className="mt-1.5 text-lg font-semibold">Identitas penilaian</h1>
+            <p className="mt-1 text-[13px] text-[#71717A]">
+              Data ini dipakai pada sampul dan header laporan PDF.
+            </p>
+          </div>
+
+          <div className="grid gap-5 px-6 py-6 sm:grid-cols-2">
+            {META_FIELDS.map((f) => (
+              <label key={f.key} className="block">
+                <span className="text-[11px] font-medium uppercase tracking-wide text-[#71717A]">
+                  {f.label}
+                </span>
+                <input
+                  type={f.type ?? "text"}
+                  value={state.meta[f.key]}
+                  placeholder={f.placeholder}
+                  onChange={(e) => setMeta(f.key, e.target.value)}
+                  className="mt-1.5 w-full rounded-md border border-[#E7E5E4] bg-white px-3 py-2 text-sm outline-none transition focus:border-[#0F5257]"
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="border-t border-[#F1F0EE] px-6 py-4">
+            <p className="text-[11px] leading-relaxed text-[#71717A]">
+              Setiap praktik dinilai 0-5:{" "}
+              {GRADES.map((g) => `${g.value} ${g.name}`).join(", ")}. Jawaban tersimpan otomatis di
+              browser Anda dan baru dikirim ke server saat laporan diunduh.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {domain && (
+        <div className="rounded-xl border border-[#E7E5E4] bg-white">
+          <div className="border-b border-[#F1F0EE] px-6 py-5">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A8A29E]">
+                Domain {step} dari {DOMAINS.length}
+              </p>
+              <span className="rounded border border-[#E7E5E4] px-2 py-0.5 font-mono text-[11px] text-[#52525B]">
+                {domain.code}
+              </span>
+            </div>
+            <h1 className="mt-1.5 text-lg font-semibold">{domain.label}</h1>
+            <p className="mt-1 text-[11px] text-[#71717A]">
+              {domain.c2m2} · rujukan {domain.fr}
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#F1F0EE]">
+            {domain.questions.map((q) => (
+              <div key={q.id} className="px-6 py-5">
+                <p className="text-[13.5px] leading-relaxed text-[#14181F]">
+                  <span className="mr-2 font-mono text-[11px] text-[#A8A29E]">{q.id}</span>
+                  {q.text}
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+                  {GRADES.map((g) => {
+                    const active = state.answers[q.id] === g.value;
+                    return (
+                      <button
+                        key={g.value}
+                        type="button"
+                        title={g.hint}
+                        onClick={() => setAnswer(q.id, g.value)}
+                        className={`rounded-md border px-2.5 py-2 text-left text-[11px] leading-tight transition ${
+                          active ? "border-transparent text-white" : "text-[#52525B] hover:border-[#A8A29E]"
+                        }`}
+                        style={
+                          active
+                            ? { background: g.color }
+                            : { borderColor: "#E7E5E4", background: "#FFFFFF" }
+                        }
+                      >
+                        <span className="font-mono text-[11px] font-semibold">{g.value}</span>
+                        <span className="mt-0.5 block">{g.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="no-print mt-6 flex items-center justify-between">
+        <button
+          onClick={() => go(Math.max(0, step - 1))}
+          disabled={step === 0}
+          className="rounded-md border border-[#E7E5E4] bg-white px-4 py-2 text-[13px] text-[#52525B] transition hover:border-[#A8A29E] disabled:opacity-40"
+        >
+          Sebelumnya
+        </button>
+        {step < DOMAINS.length ? (
+          <button
+            onClick={() => go(step + 1)}
+            disabled={!stepComplete}
+            className="rounded-md bg-[#0F5257] px-5 py-2 text-[13px] font-medium text-white transition hover:bg-[#0B4145] disabled:opacity-40"
+          >
+            Lanjut
+          </button>
+        ) : (
+          <button
+            onClick={() => router.push("/result")}
+            disabled={!stepComplete}
+            className="rounded-md bg-[#0F5257] px-5 py-2 text-[13px] font-medium text-white transition hover:bg-[#0B4145] disabled:opacity-40"
+          >
+            Lihat hasil
+          </button>
+        )}
+      </div>
+    </AppShell>
   );
 }

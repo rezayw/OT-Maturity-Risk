@@ -14,17 +14,19 @@ import {
   computeScores,
   overallScore,
   levelName,
+  levelIndex,
   fmt,
   type AssessmentPayload,
   type DomainScore,
 } from "@/lib/scoring";
 import { axes, labelPos, MAX_LEVEL, polygonPoints, rings } from "@/lib/radar";
+import { gradeOf } from "@/lib/theme";
 
-const NAVY = "#1e3a8a";
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e2e8f0";
-const AMBER = "#d97706";
+const NAVY = "#0F5257";
+const INK = "#14181F";
+const MUTED = "#71717A";
+const LINE = "#E7E5E4";
+const AMBER = "#B45309";
 
 const styles = StyleSheet.create({
   page: { paddingTop: 44, paddingBottom: 52, paddingHorizontal: 44, fontFamily: "Helvetica", fontSize: 9.5, color: INK },
@@ -34,23 +36,23 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: NAVY, letterSpacing: 1.2, marginBottom: 6 },
   p: { fontSize: 9.5, lineHeight: 1.5, color: INK, marginBottom: 6 },
   small: { fontSize: 8, color: MUTED, lineHeight: 1.45 },
-  coverBand: { backgroundColor: NAVY, padding: 28, borderRadius: 4 },
-  coverKicker: { fontSize: 8, color: "#bfdbfe", letterSpacing: 1.6, fontFamily: "Helvetica-Bold", marginBottom: 10 },
+  coverBand: { backgroundColor: NAVY, padding: 28, borderRadius: 6 },
+  coverKicker: { fontSize: 8, color: "#9EC5C7", letterSpacing: 1.6, fontFamily: "Helvetica-Bold", marginBottom: 10 },
   coverTitle: { fontSize: 26, color: "#ffffff", fontFamily: "Helvetica-Bold", lineHeight: 1.15 },
-  coverSub: { fontSize: 10, color: "#dbeafe", marginTop: 10, lineHeight: 1.4 },
+  coverSub: { fontSize: 10, color: "#CFE3E4", marginTop: 10, lineHeight: 1.4 },
   metaRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: LINE, paddingVertical: 7 },
   metaKey: { width: 130, fontSize: 8, color: MUTED, letterSpacing: 0.6 },
   metaVal: { flex: 1, fontSize: 10.5, color: INK },
   statRow: { flexDirection: "row", marginBottom: 14 },
-  stat: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 4, padding: 10, marginRight: 8 },
-  statLast: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 4, padding: 10 },
+  stat: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 6, padding: 10, marginRight: 8 },
+  statLast: { flex: 1, borderWidth: 0.6, borderColor: LINE, borderRadius: 6, padding: 10 },
   statLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.8, marginBottom: 4 },
   statValue: { fontSize: 18, fontFamily: "Helvetica-Bold", color: INK },
   statHint: { fontSize: 8, color: MUTED, marginTop: 2 },
   legendRow: { flexDirection: "row", justifyContent: "center", marginTop: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", marginHorizontal: 8 },
   legendText: { fontSize: 7.5, color: MUTED, marginLeft: 4 },
-  tableHead: { flexDirection: "row", backgroundColor: "#f1f5f9", borderBottomWidth: 0.6, borderBottomColor: LINE, paddingVertical: 6 },
+  tableHead: { flexDirection: "row", backgroundColor: "#FAFAF9", borderBottomWidth: 0.6, borderBottomColor: LINE, paddingVertical: 6 },
   tableRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: LINE, paddingVertical: 6 },
   th: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: MUTED, letterSpacing: 0.5 },
   td: { fontSize: 8.5, color: INK },
@@ -59,7 +61,7 @@ const styles = StyleSheet.create({
   colNum: { width: 42, paddingHorizontal: 4 },
   colLevel: { width: 66, paddingHorizontal: 4 },
   colGap: { width: 44, paddingHorizontal: 4 },
-  domainBlock: { borderWidth: 0.6, borderColor: LINE, borderRadius: 4, padding: 12, marginBottom: 10 },
+  domainBlock: { borderWidth: 0.6, borderColor: LINE, borderRadius: 6, padding: 12, marginBottom: 10 },
   domainHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 },
   domainName: { fontSize: 11.5, fontFamily: "Helvetica-Bold", color: INK },
   domainMeta: { fontSize: 7.5, color: MUTED, marginTop: 2 },
@@ -104,7 +106,9 @@ function ScoreTable({ scores }: { scores: DomainScore[] }) {
           <Text style={[styles.td, styles.colDomain]}>{s.label}</Text>
           <Text style={[styles.td, styles.colCode]}>{s.code}</Text>
           <Text style={[styles.td, styles.colNum]}>{fmt(s.score)}</Text>
-          <Text style={[styles.td, styles.colLevel]}>{s.level}</Text>
+          <Text style={[styles.td, styles.colLevel, { color: gradeOf(levelIndex(s.score)).color }]}>
+            {s.level}
+          </Text>
           <Text style={[styles.td, styles.colNum]}>{s.target}</Text>
           <Text style={[styles.td, styles.colGap]}>{s.gap ? fmt(s.gap) : "-"}</Text>
         </View>
@@ -130,10 +134,10 @@ function RadarPdf({ scores }: { scores: DomainScore[] }) {
     <View style={{ alignItems: "center" }}>
       <Svg width={RADAR_W} height={RADAR_H}>
         {grid.map((g) => (
-          <Polygon key={g.value} points={g.points} fill="none" stroke="#cbd5e1" strokeWidth={0.7} />
+          <Polygon key={g.value} points={g.points} fill="none" stroke="#E7E5E4" strokeWidth={0.7} />
         ))}
         {spokes.map((s, i) => (
-          <Line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="#cbd5e1" strokeWidth={0.7} />
+          <Line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="#E7E5E4" strokeWidth={0.7} />
         ))}
         {[1, 2, 3, 4, 5].map((v) => (
           <Text
@@ -141,7 +145,7 @@ function RadarPdf({ scores }: { scores: DomainScore[] }) {
             x={RCX + 3}
             y={RCY - (v / MAX_LEVEL) * RR + 3}
             style={{ fontSize: 6 }}
-            fill="#94a3b8"
+            fill="#A8A29E"
           >
             {String(v)}
           </Text>
@@ -157,7 +161,7 @@ function RadarPdf({ scores }: { scores: DomainScore[] }) {
               <Text
                 x={p.x}
                 y={y1}
-                style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold" }}
+                style={{ fontSize: 7.6, fontFamily: "Helvetica-Bold" }}
                 fill={INK}
                 textAnchor={p.anchor}
               >
@@ -166,7 +170,7 @@ function RadarPdf({ scores }: { scores: DomainScore[] }) {
               <Text
                 x={p.x}
                 y={y1 + 8}
-                style={{ fontSize: 6.2 }}
+                style={{ fontSize: 6.6 }}
                 fill={MUTED}
                 textAnchor={p.anchor}
               >
